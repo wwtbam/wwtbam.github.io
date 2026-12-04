@@ -356,7 +356,21 @@ function markSeen(id){
 }
 
 // ---------- οθόνες ----------
-function show(id){ ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); }
+// ---------- η οθόνη μένει αναμμένη όσο παίζεις ----------
+let wakeLock = null;
+async function keepAwake(on){
+  try{
+    if(on && "wakeLock" in navigator && !wakeLock && document.visibilityState==="visible"){
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", ()=>{ wakeLock = null; });
+    } else if(!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){ wakeLock = null; }
+}
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="visible" && !$("#game").classList.contains("hidden")) keepAwake(true);
+});
+
+function show(id){ ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
 
 function renderHome(){
   document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
