@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WWTBAM</title>
+<meta name="theme-color" content="#120748">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23071457' stroke='%23f5c542' stroke-width='4'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' fill='%23f5c542' font-family='Arial' font-weight='bold'%3E€%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg1:#3a1d8f; --bg2:#120748; --bg3:#04021a;
+  --gold:#ffa726; --gold2:#ffcc80; --line:#c8d2ff;
+  --pill:#0b1a6b; --pill2:#13238a; --sel:#ff9800; --ok:#1fbf4a; --bad:#d6283a;
+  --txt:#f4f6ff; --muted:#9fb0e8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--txt);
+  background:radial-gradient(ellipse at 50% 20%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%) fixed;
+  min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(150,120,255,.35),transparent 55%),repeating-conic-gradient(from 0deg at 50% 18%,rgba(170,150,255,.06) 0 6deg,transparent 6deg 18deg);}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.hidden{display:none!important}
+.screen{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ---------- Αρχική ---------- */
+#home{align-items:center;justify-content:center;padding:24px 16px;text-align:center;gap:22px}
+.logo{width:190px;height:190px;border-radius:50%;display:grid;place-items:center;position:relative;text-align:center;
+  background:radial-gradient(circle,#5b3fd6 0%,#22107a 55%,#08032a 100%);
+  box-shadow:0 0 0 3px #e8ecff,0 0 0 8px #22107a,0 0 0 10px var(--gold),0 0 70px rgba(140,100,255,.6)}
+.logo span{font-weight:800;line-height:1.1;font-size:15px;letter-spacing:.3px;text-transform:uppercase}
+.logo b{display:block;color:#fff;text-shadow:0 0 12px rgba(255,167,38,.9);font-size:16px;margin:4px 0;letter-spacing:0}
+.appname{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:4px;color:#fff;text-shadow:0 0 18px rgba(255,167,38,.7);margin-top:-6px}
+.credits{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;max-width:520px;margin-top:6px}
+.credits b{color:var(--gold2);letter-spacing:1px}
+.sub{font-size:15px;font-weight:500;color:var(--muted);max-width:420px;line-height:1.5}
+.card{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;text-align:left}
+.card label.h{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{padding:11px 10px;border-radius:10px;border:1px solid #4a3aa8;background:rgba(40,22,120,.55);font-size:14px;text-align:center;transition:.15s}
+.mode small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.mode.on{border-color:var(--gold);background:rgba(245,197,66,.14);box-shadow:0 0 0 1px var(--gold) inset}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.switch{width:44px;height:24px;border-radius:12px;background:#2e2170;position:relative;transition:.15s;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.switch.on{background:var(--ok)}.switch.on::after{left:23px}
+.big{padding:14px;border-radius:999px;font-weight:700;font-size:17px;letter-spacing:.5px;
+  background:linear-gradient(#ffc061,#f08a00);color:#1b0d00;box-shadow:0 4px 18px rgba(255,167,38,.4)}
+.big:active{transform:translateY(1px)}
+.ghost{padding:11px;border-radius:999px;border:1px solid #5a4ac0;font-size:14px;color:var(--txt);background:rgba(40,22,120,.4)}
+.stats{font-size:12.5px;color:var(--muted);text-align:center}
+
+/* ---------- Παιχνίδι ---------- */
+#game{flex-direction:row}
+.main{flex:1;display:flex;flex-direction:column;padding:14px 18px 18px;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lifelines{display:flex;gap:10px}
+.ll{width:62px;height:42px;border-radius:50%/50%;border:2px solid var(--line);
+  background:radial-gradient(#3a2aa8,#12084a);display:grid;place-items:center;font-weight:800;font-size:13px;position:relative;transition:.15s}
+.ll svg{width:22px;height:22px;fill:#fff}
+.ll:hover:not(.used){border-color:var(--gold)}
+.ll.used{opacity:.35;cursor:default}
+.ll.used::after{content:"";position:absolute;inset:-2px;border-radius:50%;
+  background:linear-gradient(to top right,transparent 46%,var(--bad) 46%,var(--bad) 54%,transparent 54%)}
+.tools{display:flex;gap:8px;align-items:center}
+.icon-btn{padding:8px 12px;border-radius:999px;border:1px solid #5a4ac0;font-size:13px;background:rgba(40,22,120,.5)}
+.icon-btn.walk{border-color:var(--gold);color:var(--gold2)}
+.ladder-toggle{display:none}
+
+.stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-top:12px}
+.meta{display:flex;justify-content:center;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.tag{padding:3px 10px;border-radius:999px;border:1px solid #4d3eb0;font-size:12px}
+.timer{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-weight:800;font-size:22px;
+  background:conic-gradient(var(--gold) var(--p,100%),#2a1a6a 0);position:relative}
+.timer::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg2)}
+.timer span{position:relative}
+.timer.low{background:conic-gradient(var(--bad) var(--p,100%),#2a1a6a 0)}
+
+/* Πλαίσια σε σχήμα εξαγώνου όπως στην εκπομπή */
+.hexwrap{position:relative;display:flex;align-items:center}
+.hexwrap::before{content:"";position:absolute;left:-18px;right:-18px;top:50%;height:2px;background:var(--line);z-index:0}
+.hex{position:relative;z-index:1;width:100%;
+  clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%);
+  background:var(--line);padding:2px}
+.hex>div{clip-path:polygon(21px 0,calc(100% - 21px) 0,100% 50%,calc(100% - 21px) 100%,21px 100%,0 50%);
+  background:linear-gradient(180deg,#1c1460 0%,#05031d 48%,#05031d 52%,#191157 100%)}
+.question .hex>div{padding:22px 40px;min-height:96px;display:grid;place-items:center;text-align:center;font-size:clamp(17px,2.3vw,24px);font-weight:600;line-height:1.35}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px}
+.ans{text-align:left;width:100%}
+.ans .hex>div{padding:13px 32px;min-height:56px;display:flex;align-items:center;gap:10px;font-size:clamp(14.5px,1.7vw,18px)}
+.ans .let{color:var(--gold);font-weight:800;flex:none}
+.ans:hover:not(:disabled) .hex{background:var(--gold)}
+.ans.sel .hex>div{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1a0d00}
+.ans.sel .let{color:#fff}
+.ans.ok .hex>div{background:linear-gradient(#45e06e,#0f9a33 55%,#2bc552);color:#03200b}
+.ans.ok .let{color:#fff}
+.ans.bad .hex>div{background:linear-gradient(#ff5466,#a3101f 55%,#d62a3b)}
+.ans.gone{visibility:hidden}
+.ans.blink .hex>div{animation:blink .35s 4 alternate}
+@keyframes blink{to{filter:brightness(1.6)}}
+.ans:disabled{cursor:default}
+
+.confirm,.after{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-radius:14px;background:rgba(14,6,52,.85);border:1px solid #4a3aa8}
+.confirm b{color:var(--gold2)}
+.btn{padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px}
+.btn.yes{background:var(--gold);color:#1b1300}.btn.no{border:1px solid #5566c0}
+.after{flex-direction:column;text-align:center;gap:8px}
+.after .res{font-weight:800;font-size:17px}
+.after .res.ok{color:#5ef28a}.after .res.bad{color:#ff7a88}
+.after .exp{font-size:14px;color:#dbe2ff;line-height:1.45;max-width:640px}
+
+/* Σκάλα ποσών */
+.ladder{width:250px;flex:none;padding:14px 12px;background:linear-gradient(#0d0538,#04021a);border-left:2px solid var(--line);display:flex;flex-direction:column}
+.ladder h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:8px}
+.ladder ol{list-style:none;display:flex;flex-direction:column-reverse;gap:2px;flex:1;justify-content:flex-end}
+.ladder li{display:flex;gap:12px;padding:5px 12px;border-radius:6px;font-size:15px;font-weight:600;color:#ffa726}
+.ladder li .n{width:22px;text-align:right;color:#c99236;font-weight:500}
+.ladder li.safe{color:#fff}
+.ladder li.done{opacity:.55}
+.ladder li.cur{background:linear-gradient(90deg,#ff8f00,#ffb74d);color:#1b0d00}
+.ladder li.cur .n{color:#3b2500}
+.ladder .used-note{font-size:11.5px;color:var(--muted);text-align:center;margin-top:8px;line-height:1.4}
+
+/* Παράθυρα */
+.modal{position:fixed;inset:0;background:rgba(0,2,20,.72);display:grid;place-items:center;z-index:20;padding:16px}
+.box{width:100%;max-width:460px;background:linear-gradient(#2a1680,#0a0433);border:2px solid var(--line);border-radius:18px;padding:20px;text-align:center;
+  box-shadow:0 10px 60px rgba(0,0,0,.6)}
+.box h2{font-size:18px;color:var(--gold2);margin-bottom:12px}
+.bars{display:flex;justify-content:space-around;align-items:flex-end;height:190px;margin:10px 0 4px;gap:12px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-weight:700;font-size:14px}
+.bar i{display:block;width:100%;max-width:56px;background:linear-gradient(#ffdf7e,#e09a14);border-radius:4px 4px 0 0;height:0;transition:height 1.2s cubic-bezier(.2,.8,.2,1)}
+.bar.off i{background:#33407e}
+.blabels{display:flex;justify-content:space-around;gap:12px;font-weight:800;color:var(--gold)}
+.blabels span{flex:1}
+.phone-friends{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.phone-friends button{padding:10px;border:1px solid #5a4ac0;border-radius:10px;font-size:14px;background:rgba(40,22,120,.5)}
+.phone-friends button small{display:block;color:var(--muted);font-size:11px}
+.speech{background:#fff;color:#111;border-radius:14px;padding:14px 16px;font-size:15.5px;line-height:1.45;text-align:left;position:relative;margin-top:10px;min-height:56px}
+.ptimer{font-size:40px;font-weight:800;color:var(--gold);margin:4px 0}
+.box .btn{margin-top:14px}
+
+/* Τέλος */
+#end,#study{align-items:center;padding:24px 14px 40px;gap:16px}
+.win{font-size:clamp(34px,7vw,58px);font-weight:800;color:var(--gold);text-shadow:0 0 30px rgba(245,197,66,.4)}
+.endmsg{color:var(--muted);text-align:center;max-width:520px;line-height:1.5}
+.review{width:100%;max-width:760px;display:flex;flex-direction:column;gap:8px}
+.ritem{background:rgba(14,6,52,.8);border:1px solid #3a2c90;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
+.ritem .rq{font-weight:600}
+.ritem .ra{color:#5ef28a;margin-top:4px}
+.ritem .rx{color:#ff8a96}
+.ritem .re{color:#c5cff5;margin-top:4px;font-size:13px}
+.ritem .rl{font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.ritem.hideans .ra,.ritem.hideans .re{display:none}
+.ritem .show{margin-top:6px;font-size:12.5px;color:var(--gold2);text-decoration:underline}
+.ritem:not(.hideans) .show{display:none}
+.studybar{width:100%;max-width:760px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.studybar .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid #4d3eb0;font-size:13px}
+.chip.on{border-color:var(--gold);color:var(--gold2)}
+select.chip{background:#120748;color:inherit}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:30;animation:fl 1.6s ease-out forwards}
+@keyframes fl{0%{background:rgba(245,197,66,.35)}100%{background:transparent}}
+
+@media (max-width:900px){
+  #game{flex-direction:column}
+  .ladder{position:fixed;right:0;top:0;bottom:0;z-index:15;transform:translateX(100%);transition:.25s;border-left:2px solid var(--line)}
+  .ladder.open{transform:none}
+  .ladder-toggle{display:inline-block}
+  .answers{grid-template-columns:1fr;gap:9px}
+  .hexwrap::before{left:-10px;right:-10px}
+  .main{padding:10px 12px 14px}
+  .ll{width:52px;height:38px;font-size:12px}
+  .lifelines{gap:6px}
+  .question .hex>div{padding:16px 30px;min-height:80px}
+  .curprize{display:inline-block}
+}
+.curprize{display:none;font-weight:700;color:var(--gold2);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:420px){.tools .icon-btn{padding:7px 9px;font-size:12px}}
+</style>
+</head>
+<body>
+
+<!-- ============ ΑΡΧΙΚΗ ============ -->
+<section id="home" class="screen">
+  <div class="logo"><span>Ποιος θέλει<br>να γίνει<b>εκατομμυριούχος</b></span></div>
+  <h1 class="appname">WWTBAM</h1>
+  <p class="sub">Προετοιμασία με ερωτήσεις επικαιρότητας και «ιδιαίτερες» ερωτήσεις, όπως στην εκπομπή.</p>
+  <div class="card">
+    <label class="h">Ερωτήσεις</label>
+    <div class="modes" id="modes">
+      <button class="mode on" data-m="mix">Μικτό<small>όλες οι κατηγορίες</small></button>
+      <button class="mode" data-m="news">Μόνο επικαιρότητα<small>2015 – σήμερα</small></button>
+      <button class="mode" data-m="recent">Πρόσφατα<small>2025 – 2026</small></button>
+      <button class="mode" data-m="weird">Ιδιαίτερες<small>γενικές γνώσεις</small></button>
+    </div>
+    <div class="row"><span>Ήχοι</span><button class="switch on" id="swSound" aria-label="Ήχοι"></button></div>
+    <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
+    <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
+    <div class="stats" id="stats"></div>
+  </div>
+  <footer class="credits">
+    <b>WWTBAM</b> · Architected and authored by Dionysios Theofilopoulos<br>
+    Ανεπίσημο παιχνίδι εξάσκησης, χωρίς σχέση με την εκπομπή. Το «Who Wants to Be a Millionaire?» και όλα τα σχετικά δικαιώματα ανήκουν στους κατόχους του (Sony Pictures Television).
+  </footer>
+</section>
+
+<!-- ============ ΠΑΙΧΝΙΔΙ ============ -->
+<section id="game" class="screen hidden">
+  <div class="main">
+    <div class="topbar">
+      <div class="lifelines">
+        <button class="ll" id="ll5050" title="50:50">50:50</button>
+        <button class="ll" id="llAud" title="Βοήθεια κοινού"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 14c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4zm-7 .5c-2.2.2-4 1.4-4 3V20h3.5v-2c0-1.4.2-2.5.5-3.5zm14 0c.3 1 .5 2.1.5 3.5v2H23v-2.5c0-1.6-1.8-2.8-4-3z"/></svg></button>
+        <button class="ll" id="llPhone" title="Τηλεφώνημα σε φίλο"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>
+        <button class="ll" id="llSwap" title="Αλλαγή ερώτησης"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3 1.4-1.4L21.8 8l-5.4 5.4L15 12l3-3H7V7zm10 10H6l3 3-1.4 1.4L2.2 16l5.4-5.4L9 12l-3 3h11v2z"/></svg></button>
+      </div>
+      <div class="tools">
+        <span class="curprize" id="curPrize"></span>
+        <button class="icon-btn ladder-toggle" id="btnLadder">Ποσά</button>
+        <button class="icon-btn walk" id="btnWalk">Αποχωρώ</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="meta"><span class="tag" id="qCat"></span><span id="qNum"></span></div>
+      <div class="timer hidden" id="timer"><span id="timerTxt">30</span></div>
+      <div class="question"><div class="hexwrap"><div class="hex"><div id="qText"></div></div></div></div>
+      <div class="answers" id="answers"></div>
+      <div class="confirm hidden" id="confirm"><span>Τελική απάντηση: <b id="confLet"></b>;</span>
+        <button class="btn yes" id="btnYes">Ναι, κλείδωσέ το</button><button class="btn no" id="btnNo">Όχι ακόμα</button></div>
+      <div class="after hidden" id="after">
+        <div class="res" id="resTxt"></div>
+        <div class="exp" id="expTxt"></div>
+        <button class="btn yes" id="btnNext">Επόμενη ερώτηση</button>
+      </div>
+    </div>
+  </div>
+  <aside class="ladder" id="ladder">
+    <h3>Σκάλα ποσών</h3>
+    <ol id="ladderList"></ol>
+    <div class="used-note">Τα λευκά ποσά είναι εγγυημένα.<br>Πλήκτρα: Α/Β/Γ/Δ ή 1–4, Enter για επιβεβαίωση.</div>
+  </aside>
+</section>
+
+<!-- ============ ΤΕΛΟΣ ============ -->
+<section id="end" class="screen hidden">
+  <div class="logo" style="width:130px;height:130px"><span style="font-size:10px">Ποιος θέλει<br>να γίνει<b style="font-size:11px">εκατομμυριούχος</b></span></div>
+  <div class="win" id="winAmt"></div>
+  <p class="endmsg" id="endMsg"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="big" id="btnAgain" style="padding:12px 26px">Νέο παιχνίδι</button>
+    <button class="ghost" id="btnHome" style="padding:12px 22px">Αρχική</button>
+  </div>
+  <div class="review" id="review"></div>
+  <footer class="credits">
+    <b>WWTBAM</b> · Architected and authored by Dionysios Theofilopoulos<br>
+    Ανεπίσημο παιχνίδι εξάσκησης, χωρίς σχέση με την εκπομπή. Το «Who Wants to Be a Millionaire?» και όλα τα σχετικά δικαιώματα ανήκουν στους κατόχους του (Sony Pictures Television).
+  </footer>
+</section>
+
+<!-- ============ ΜΕΛΕΤΗ ============ -->
+<section id="study" class="screen hidden">
+  <div class="studybar">
+    <div class="chips" id="studyChips">
+      <button class="chip on" data-f="all">Όλες</button>
+      <button class="chip" data-f="recent">2025–26</button>
+      <button class="chip" data-f="past">2015–24</button>
+      <button class="chip" data-f="weird">Ιδιαίτερες</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <select class="chip" id="studyLevel" aria-label="Επίπεδο"></select>
+      <button class="chip" id="btnRevealAll">Εμφάνιση απαντήσεων</button>
+      <button class="chip" id="btnStudyBack">← Αρχική</button>
+    </div>
+  </div>
+  <div class="studybar"><input class="chip" id="studySearch" type="search" placeholder="Αναζήτηση…" style="flex:1;min-width:160px;font-size:16px;background:transparent;color:inherit"><span class="stats" id="studyCount"></span></div>
+  <div class="review" id="studyList"></div>
+</section>
+
+<!-- ============ ΠΑΡΑΘΥΡΑ ============ -->
+<div class="modal hidden" id="modal"><div class="box" id="modalBox"></div></div>
+
+<script src="questions.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const PRIZES = [100,200,300,400,500,1000,2000,3000,4000,5000,10000,15000,20000,30000,100000];
+const SAFE = [4, 9];                      // 500 € και 5.000 € (ελληνική εκδοχή)
+const LET = ["Α","Β","Γ","Δ"];
+const CAT = {recent:"Επικαιρότητα 2025–26", past:"Επικαιρότητα 2015–24", weird:"Ιδιαίτερη ερώτηση"};
+const MODES = {mix:["recent","past","weird"], news:["recent","past"], recent:["recent"], weird:["weird"]};
+const fmt = n => n.toLocaleString("el-GR") + " €";
+
+QUESTIONS.forEach((q,i) => q.id = i);
+
+// ---------- αποθήκευση (προαιρετική) ----------
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem("wwtbam_"+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem("wwtbam_"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+// ---------- ήχοι ----------
+let sound = store.get("sound", true), actx = null;
+function tone(freqs, dur=.18, type="sine", gap=.12, vol=.12){
+  if(!sound) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*gap;
+      o.type=type; o.frequency.value=f; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+    });
+  }catch(e){}
+}
+const sfx = {
+  ok:()=>tone([523,659,784,1047],.25,"triangle",.11),
+  bad:()=>tone([220,185,147],.35,"sawtooth",.18,.08),
+  lock:()=>tone([392,392],.12,"square",.16,.05),
+  tick:()=>tone([880],.05,"square",0,.03),
+  win:()=>tone([523,659,784,1047,1319,1568],.35,"triangle",.13)
+};
+
+// ---------- κατάσταση ----------
+let mode = store.get("mode","mix"), useTimer = false;
+let G = null, timerId = null;
+
+function rnd(n){ try{ const u=new Uint32Array(1); crypto.getRandomValues(u); return u[0]%n; }catch(e){ return Math.floor(Math.random()*n); } }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+const tierOf = lvl => lvl<5?1:lvl<10?2:3;
+
+function pickQuestion(lvl){
+  // Κάθε φορά τυχαία ερώτηση του επιπέδου, από όλες τις επιτρεπτές κατηγορίες ισότιμα.
+  // Προτιμώνται όσες δεν έχεις δει ακόμα, ώστε να μην επαναλαμβάνονται σε κάθε προσπάθεια.
+  const L = lvl+1, seen = new Set(store.get("seen",[])), cats = MODES[mode];
+  const tiers = [L]; for(let k=1;k<15;k++){ if(L-k>=1) tiers.push(L-k); if(L+k<=15) tiers.push(L+k); }
+  for(const t of tiers){
+    const cand = QUESTIONS.filter(q=>cats.includes(q.c) && q.d===t && !G.used.has(q.id));
+    if(!cand.length) continue;
+    const fresh = cand.filter(q=>!seen.has(q.id)), pool = fresh.length ? fresh : cand;
+    return pool[rnd(pool.length)];
+  }
+  return null;
+}
+
+function markSeen(id){
+  const s = store.get("seen",[]); if(!s.includes(id)) s.push(id);
+  const pool = QUESTIONS.length; if(s.length > pool*0.85) s.splice(0, s.length - Math.floor(pool*0.5));
+  store.set("seen", s);
+}
+
+// ---------- οθόνες ----------
+function show(id){ ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); }
+
+function renderHome(){
+  document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
+  $("#swSound").classList.toggle("on", sound);
+  const st = store.get("stats",{games:0,best:0,millions:0});
+  const counts = {recent:0,past:0,weird:0}; QUESTIONS.forEach(q=>counts[q.c]++);
+  $("#stats").innerHTML = `${QUESTIONS.length} ερωτήσεις: ${counts.recent} πρόσφατης επικαιρότητας, ${counts.past} παλαιότερης, ${counts.weird} ιδιαίτερες.` +
+    (st.games? `<br>Παιχνίδια: ${st.games} · Καλύτερο: ${fmt(st.best)}${st.millions?` · Μεγάλα έπαθλα: ${st.millions}`:""}`:"");
+}
+
+function renderLadder(){
+  $("#ladderList").innerHTML = PRIZES.map((p,i)=>
+    `<li class="${SAFE.includes(i)?"safe":""} ${i<G.lvl?"done":""} ${i===G.lvl?"cur":""}"><span class="n">${i+1}</span><span>${fmt(p)}</span></li>`).join("");
+  $("#curPrize").textContent = `Ερ. ${G.lvl+1} · ${fmt(PRIZES[G.lvl])}`;
+}
+
+function startGame(){
+  G = {lvl:0, used:new Set(), lifelines:{fifty:1,aud:1,phone:1,swap:1}, log:[], q:null, opts:[], removed:new Set(), sel:-1, locked:false};
+  ["ll5050","llAud","llPhone","llSwap"].forEach(id=>$("#"+id).classList.remove("used"));
+  show("game"); nextQuestion();
+}
+
+function nextQuestion(swapping=false){
+  const q = pickQuestion(G.lvl);
+  if(!q){ endGame("noq"); return; }
+  G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false;
+  G.opts = shuffle([0,1,2,3]).map(i=>({t:q.a[i], ok:i===0}));
+  $("#qText").textContent = q.q;
+  $("#qCat").textContent = CAT[q.c];
+  $("#qNum").textContent = `Ερώτηση ${G.lvl+1} για ${fmt(PRIZES[G.lvl])}`;
+  $("#answers").innerHTML = G.opts.map((o,i)=>
+    `<button class="ans" data-i="${i}"><div class="hexwrap"><div class="hex"><div><span class="let">${LET[i]}:</span><span>${esc(o.t)}</span></div></div></div></button>`).join("");
+  $("#confirm").classList.add("hidden"); $("#after").classList.add("hidden");
+  $("#btnWalk").disabled=false; $("#btnWalk").style.opacity=G.lvl?1:.4;
+  renderLadder(); startTimer(swapping);
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// ---------- χρονόμετρο ----------
+function startTimer(keep){
+  clearInterval(timerId);
+  const el=$("#timer");
+  const total = !useTimer ? 0 : G.lvl<5 ? 30 : G.lvl<10 ? 60 : 0;
+  if(!total){ el.classList.add("hidden"); G.timeLeft=0; return; }
+  if(!keep || !G.timeLeft) G.timeLeft = total;
+  G.timeTotal = total; el.classList.remove("hidden"); drawTimer();
+  timerId = setInterval(()=>{
+    if(G.paused || G.locked) return;
+    G.timeLeft--; drawTimer(); if(G.timeLeft<=5 && G.timeLeft>0) sfx.tick();
+    if(G.timeLeft<=0){ clearInterval(timerId); timeUp(); }
+  },1000);
+}
+function drawTimer(){ const el=$("#timer"); $("#timerTxt").textContent=G.timeLeft;
+  el.style.setProperty("--p", (G.timeLeft/G.timeTotal*100)+"%"); el.classList.toggle("low", G.timeLeft<=5); }
+function timeUp(){ G.locked=true; hideConfirm(); reveal(-1); }
+
+// ---------- επιλογή / κλείδωμα ----------
+function choose(i){
+  if(G.locked || G.removed.has(i)) return;
+  G.sel=i;
+  document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
+  $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
+}
+function hideConfirm(){ $("#confirm").classList.add("hidden"); }
+function lockIn(){
+  if(G.sel<0 || G.locked) return;
+  G.locked=true; hideConfirm(); sfx.lock();
+  document.querySelectorAll(".ans").forEach(b=>b.disabled=true);
+  $("#btnWalk").disabled=true;
+  const wait = G.lvl<5 ? 900 : G.lvl<10 ? 1600 : 2600;   // σασπένς
+  setTimeout(()=>reveal(G.sel), wait);
+}
+
+function reveal(sel){
+  clearInterval(timerId);
+  const okIdx = G.opts.findIndex(o=>o.ok), btns=[...document.querySelectorAll(".ans")];
+  btns.forEach(b=>b.disabled=true);
+  btns[okIdx].classList.remove("sel"); btns[okIdx].classList.add("ok","blink");
+  const right = sel===okIdx;
+  markSeen(G.q.id);
+  G.log.push({q:G.q, sel: sel>=0?G.opts[sel].t:null, right, lvl:G.lvl});
+  const after=$("#after"), res=$("#resTxt");
+  $("#expTxt").textContent = G.q.e || "";
+  if(right){
+    sfx.ok();
+    if(G.lvl===14){ win(); return; }
+    res.className="res ok";
+    res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
+    $("#btnNext").textContent="Επόμενη ερώτηση";
+    $("#btnNext").onclick=()=>{ G.lvl++; nextQuestion(); };
+  }else{
+    sfx.bad();
+    if(sel>=0) btns[sel].classList.add("bad");
+    res.className="res bad";
+    res.textContent = sel<0 ? `Τέλος χρόνου! Η σωστή ήταν η ${LET[okIdx]}.` : `Λάθος… Η σωστή ήταν η ${LET[okIdx]}.`;
+    $("#btnNext").textContent="Δες τα αποτελέσματα";
+    $("#btnNext").onclick=()=>endGame("wrong");
+  }
+  after.classList.remove("hidden");
+}
+
+function safeAmount(){ let s=0; SAFE.forEach(i=>{ if(G.lvl>i) s=PRIZES[i]; }); return s; }
+
+function win(){
+  sfx.win(); const f=document.createElement("div"); f.className="flash"; document.body.appendChild(f); setTimeout(()=>f.remove(),1700);
+  setTimeout(()=>endGame("million"), 1400);
+}
+
+function endGame(how){
+  clearInterval(timerId);
+  let amt = 0, msg = "";
+  if(how==="million"){ amt=PRIZES[14]; msg="ΚΕΡΔΙΣΕΣ ΤΟ ΜΕΓΑΛΟ ΕΠΑΘΛΟ! Έτοιμος για την επόμενη εβδομάδα."; }
+  else if(how==="walk"){ amt = G.lvl? PRIZES[G.lvl-1]:0; msg=`Αποχώρησες στην ερώτηση ${G.lvl+1}.`; }
+  else if(how==="wrong"){ amt = safeAmount(); msg = `Λάθος στην ερώτηση ${G.lvl+1} (${fmt(PRIZES[G.lvl])}).` + (amt? " Φεύγεις με το εγγυημένο ποσό.":" Δεν είχες φτάσει σε εγγυημένο ποσό."); }
+  else { amt = G.lvl? PRIZES[G.lvl-1]:0; msg="Τελείωσαν οι διαθέσιμες ερωτήσεις αυτής της κατηγορίας!"; }
+  const st = store.get("stats",{games:0,best:0,millions:0});
+  st.games++; st.best=Math.max(st.best,amt); if(amt===PRIZES[14]) st.millions=(st.millions||0)+1; store.set("stats",st);
+  $("#winAmt").textContent = fmt(amt);
+  $("#endMsg").textContent = msg + " Παρακάτω όλες οι ερωτήσεις του παιχνιδιού με τις σωστές απαντήσεις.";
+  $("#review").innerHTML = G.log.map(r=>`<div class="ritem"><div class="rl">Ερ. ${r.lvl+1} · ${CAT[r.q.c]} · ${fmt(PRIZES[r.lvl])}</div>
+    <div class="rq">${esc(r.q.q)}</div>
+    ${r.walked?`<div class="rl" style="color:var(--gold2)">Αποχώρησες σε αυτή την ερώτηση</div>`:r.right?"":`<div class="rx">✗ Η απάντησή σου: ${r.sel?esc(r.sel):"(χωρίς απάντηση)"}</div>`}
+    <div class="ra">✓ ${esc(r.q.a[0])}</div><div class="re">${esc(r.q.e||"")}</div></div>`).join("");
+  show("end");
+}
+
+// ---------- βοήθειες ----------
+function useLL(key, id){ if(!G.lifelines[key] || G.locked) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); return true; }
+
+function fifty(){
+  if(!useLL("fifty","ll5050")) return;
+  const wrong = G.opts.map((o,i)=>i).filter(i=>!G.opts[i].ok && !G.removed.has(i));
+  shuffle(wrong).slice(0,2).forEach(i=>{ G.removed.add(i); const b=document.querySelectorAll(".ans")[i]; b.classList.add("gone"); b.disabled=true; if(G.sel===i){G.sel=-1;hideConfirm();} });
+}
+
+function audience(){
+  if(!useLL("aud","llAud")) return;
+  G.paused=true;
+  const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
+  // Το κοινό ξέρει λιγότερα όσο ανεβαίνουν τα ποσά — και μερικές φορές κάνει λάθος.
+  const misled = Math.random() < [0,.08,.2,.35][tier];
+  const fav = misled ? live.filter(i=>i!==okIdx)[rnd(live.length-1)] : okIdx;
+  const strength = [0,.62,.45,.33][tier] + Math.random()*.15;
+  let w = {}; live.forEach(i=>w[i]=Math.random()*.6+.2);
+  const rest = live.reduce((s,i)=>s+(i===fav?0:w[i]),0) || 1;
+  live.forEach(i=> w[i] = i===fav ? strength : (1-strength)*w[i]/rest );
+  if(live.length===2) live.forEach(i=> w[i] = i===fav ? Math.max(w[i], .55+Math.random()*.25) : 0);
+  if(live.length===2){ const o=live.find(i=>i!==fav); w[o]=1-w[fav]; }
+  let pct = [0,1,2,3].map(i=>live.includes(i)?Math.round(w[i]*100):0);
+  const diff = 100 - pct.reduce((a,b)=>a+b,0); pct[fav]+=diff;
+  modal(`<h2>Βοήθεια κοινού</h2>
+    <div class="bars">${pct.map((p,i)=>`<div class="bar ${live.includes(i)?"":"off"}"><span>${live.includes(i)?p+"%":""}</span><i data-h="${p}"></i></div>`).join("")}</div>
+    <div class="blabels">${LET.map(l=>`<span>${l}</span>`).join("")}</div>
+    <button class="btn yes" data-close>Εντάξει</button>`);
+  requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll(".bar i").forEach(i=>i.style.height=(i.dataset.h*1.6)+"px"),60));
+}
+
+const FRIENDS = [
+  {n:"Γιώργος", d:"ο «παντογνώστης»", k:1.0},
+  {n:"Μαρία", d:"διαβάζει ειδήσεις", k:.95},
+  {n:"Νίκος", d:"φανατικός με τα σπορ", k:.9},
+  {n:"Ελένη", d:"καθηγήτρια", k:.95},
+];
+function phone(){
+  if(!G.lifelines.phone || G.locked) return;
+  G.paused=true;
+  modal(`<h2>Τηλεφώνημα σε φίλο</h2><p style="color:var(--muted);font-size:14px">Ποιον θα πάρεις τηλέφωνο;</p>
+    <div class="phone-friends">${FRIENDS.map((f,i)=>`<button data-f="${i}">${f.n}<small>${f.d}</small></button>`).join("")}</div>
+    <button class="btn no" data-cancel>Άκυρο</button>`);
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ useLL("phone","llPhone"); call(FRIENDS[+b.dataset.f]); });
+  $("[data-cancel]").onclick=()=>{ closeModal(); };
+}
+function call(f){
+  const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
+  const knows = Math.random() < [0,.92,.68,.45][tier]*f.k;
+  const conf = knows ? (Math.random()<.6?"high":"mid") : (Math.random()<.5?"mid":"low");
+  const guess = knows ? okIdx : (conf==="low" && Math.random()<.4 ? okIdx : live.filter(i=>i!==okIdx)[rnd(live.length-1)]);
+  const L=LET[guess], T=G.opts[guess].t;
+  const lines = {
+    high:[`Αυτό το ξέρω σίγουρα! Είναι το ${L}, «${T}». Πήγαινε άφοβα.`,`Εύκολο! ${L}: «${T}». Είμαι 100% σίγουρος/η.`],
+    mid:[`Χμμ… Νομίζω ότι είναι το ${L}, «${T}». Θα έλεγα 70% σίγουρος/η.`,`Μου θυμίζει το ${L}, «${T}», αλλά μη με κρεμάσεις.`],
+    low:[`Ειλικρινά δεν ξέρω… Αν έπρεπε να μαντέψω, ${L}; Μην το παίξεις όμως μόνο για μένα.`,`Ωχ, δύσκολο. Ίσως ${L}, «${T}»… αλλά είναι καθαρή μαντεψιά.`]
+  }[conf];
+  let t=30;
+  modal(`<h2>Καλείς: ${f.n}</h2><div class="ptimer" id="pt">30</div>
+    <div class="speech" id="sp">«${f.n}, έχεις 30 δευτερόλεπτα…» <br><i>${esc(G.q.q)}</i></div>
+    <button class="btn yes" data-close>Κλείσε τη γραμμή</button>`);
+  const reply = lines[rnd(lines.length)];
+  const pid = setInterval(()=>{ t--; const el=$("#pt"); if(!el){clearInterval(pid);return;} el.textContent=t;
+    if(t===24) $("#sp").textContent = "…" ; if(t===21) $("#sp").textContent = reply;
+    if(t<=0){ clearInterval(pid); el.textContent="Τέλος χρόνου"; } },300);
+}
+
+function swap(){
+  if(G.sel>=0 && !G.locked){ G.sel=-1; hideConfirm(); }
+  if(!useLL("swap","llSwap")) return;
+  nextQuestion(true);
+}
+
+// ---------- παράθυρο ----------
+function modal(html){ $("#modalBox").innerHTML=html; $("#modal").classList.remove("hidden");
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal); }
+function closeModal(){ $("#modal").classList.add("hidden"); if(G) G.paused=false; }
+
+// ---------- μελέτη ----------
+let studyF="all", revealAll=false;
+function renderStudy(){
+  const lv = +$("#studyLevel").value, term = $("#studySearch").value.trim().toLowerCase();
+  const list = QUESTIONS.filter(q=>(studyF==="all"||q.c===studyF) && (!lv||q.d===lv) &&
+    (!term || (q.q+" "+q.a.join(" ")).toLowerCase().includes(term))).slice().sort((a,b)=>a.d-b.d);
+  $("#studyCount").textContent = list.length + " ερωτήσεις";
+  const dn = l => `Επίπεδο ${l} · ${fmt(PRIZES[l-1])}`;
+  $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}"><div class="rl">${CAT[q.c]} · ${dn(q.d)}</div>
+    <div class="rq">${esc(q.q)}</div><div class="rl" style="margin-top:4px">${shuffle(q.a.slice()).map(esc).join(" · ")}</div>
+    <div class="ra">✓ ${esc(q.a[0])}</div><div class="re">${esc(q.e||"")}</div><button class="show">Δείξε απάντηση</button></div>`).join("");
+  document.querySelectorAll("#studyList .show").forEach(b=>b.onclick=()=>b.parentElement.classList.remove("hideans"));
+  $("#btnRevealAll").textContent = revealAll ? "Απόκρυψη απαντήσεων" : "Εμφάνιση απαντήσεων";
+}
+
+// ---------- συμβάντα ----------
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; store.set("mode",mode); renderHome(); });
+$("#swSound").onclick=()=>{ sound=!sound; store.set("sound",sound); renderHome(); };
+$("#btnStart").onclick=startGame;
+$("#btnAgain").onclick=startGame;
+$("#btnHome").onclick=()=>{ renderHome(); show("home"); };
+$("#btnStudy").onclick=()=>{ renderStudy(); show("study"); };
+$("#btnStudyBack").onclick=()=>{ renderHome(); show("home"); };
+$("#studyLevel").innerHTML = '<option value="0">Όλα τα επίπεδα</option>' + PRIZES.map((p,i)=>`<option value="${i+1}">Επίπεδο ${i+1} (${fmt(p)})</option>`).join("");
+$("#studyLevel").onchange=renderStudy;
+let st_t; $("#studySearch").oninput=()=>{ clearTimeout(st_t); st_t=setTimeout(renderStudy,200); };
+$("#btnRevealAll").onclick=()=>{ revealAll=!revealAll; renderStudy(); };
+document.querySelectorAll("#studyChips .chip").forEach(c=>c.onclick=()=>{ studyF=c.dataset.f;
+  document.querySelectorAll("#studyChips .chip").forEach(x=>x.classList.toggle("on",x===c)); renderStudy(); });
+$("#answers").addEventListener("click",e=>{ const b=e.target.closest(".ans"); if(b && !b.disabled) choose(+b.dataset.i); });
+$("#btnYes").onclick=lockIn;
+$("#btnNo").onclick=()=>{ G.sel=-1; hideConfirm(); document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel")); };
+$("#ll5050").onclick=fifty; $("#llAud").onclick=audience; $("#llPhone").onclick=phone; $("#llSwap").onclick=swap;
+$("#btnLadder").onclick=()=>$("#ladder").classList.toggle("open");
+$("#ladder").onclick=e=>{ if(window.innerWidth<=900) $("#ladder").classList.remove("open"); };
+$("#btnWalk").onclick=()=>{
+  if(G.locked || !G.lvl) return; G.paused=true;
+  modal(`<h2>Αποχωρείς;</h2><p>Φεύγεις με <b style="color:var(--gold)">${fmt(PRIZES[G.lvl-1])}</b>.</p>
+    <div style="display:flex;gap:10px;justify-content:center"><button class="btn yes" id="wYes">Ναι, παίρνω τα χρήματα</button><button class="btn no" data-close>Συνεχίζω</button></div>`);
+  $("#wYes").onclick=()=>{ closeModal(); G.locked=true;
+    G.log.push({q:G.q, sel:null, right:true, lvl:G.lvl, walked:true});
+    const okIdx=G.opts.findIndex(o=>o.ok); document.querySelectorAll(".ans")[okIdx].classList.add("ok");
+    setTimeout(()=>endGame("walk"),1300); };
+};
+$("#modal").onclick=e=>{ if(e.target.id==="modal" && !$("#modalBox [data-f]")) closeModal(); };
+document.addEventListener("keydown",e=>{
+  if($("#game").classList.contains("hidden") || !$("#modal").classList.contains("hidden")) return;
+  const map={"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3,"α":0,"β":1,"γ":2,"δ":3};
+  const k=e.key.toLowerCase();
+  if(k in map) choose(map[k]);
+  else if(e.key==="Enter"){ if(!$("#confirm").classList.contains("hidden")) lockIn(); else if(!$("#after").classList.contains("hidden")) $("#btnNext").click(); }
+  else if(e.key==="Escape") $("#btnNo").click();
+});
+
+renderHome();
+})();
+</script>
+</body>
+</html>
