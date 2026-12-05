@@ -554,7 +554,7 @@ function startGame(){
 function nextQuestion(swapping=false){
   const q = pickQuestion(G.lvl);
   if(!q){ endGame("noq"); return; }
-  G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false;
+  G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false; G.swapMode=false;
   G.opts = shuffle([0,1,2,3]).map(i=>({t:q.a[i], ok:i===0}));
   $("#qText").textContent = q.q;
   $("#qCat").textContent = CAT[q.c];
@@ -591,7 +591,8 @@ function timeUp(){ G.locked=true; hideConfirm(); reveal(-1); }
 // answering
 function choose(i){
   if(G.locked || G.removed.has(i)) return;
-  if(G.sel===i){ lockIn(); return; }          // δεύτερο πάτημα στην ίδια απάντηση = κλείδωμα
+  if(G.swapMode){ swapReveal(i); return; }
+  if(G.sel===i){ lockIn(); return; }          // second tap on the same answer locks it
   G.sel=i;
   document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
   $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
@@ -661,7 +662,7 @@ function endGame(how){
 }
 
 // lifelines
-function useLL(key, id){ if(!G.lifelines[key] || G.locked) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); return true; }
+function useLL(key, id){ if(!G.lifelines[key] || G.locked || G.swapMode) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); return true; }
 
 function fifty(){
   if(!useLL("fifty","ll5050")) return;
@@ -727,10 +728,32 @@ function call(f){
     if(t<=0){ clearInterval(pid); el.textContent="Τέλος χρόνου"; } },300);
 }
 
+// Like on the show: after switching you can still say what you would have
+// answered and see if it was right. It doesn't count either way.
 function swap(){
-  if(G.sel>=0 && !G.locked){ G.sel=-1; hideConfirm(); }
   if(!useLL("swap","llSwap")) return;
-  nextQuestion(true);
+  G.sel=-1; hideConfirm(); G.swapMode=true;
+  document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel"));
+  $("#btnWalk").disabled=true;
+  $("#after").classList.remove("hidden");
+  $("#resTxt").className="res"; $("#resTxt").textContent="Αλλαγή ερώτησης";
+  $("#expTxt").textContent="Τι θα απαντούσες; Διάλεξε για να δεις αν ήταν σωστό. Δεν μετράει στο παιχνίδι.";
+  $("#btnNext").textContent="Παράλειψη";
+  $("#btnNext").onclick=()=>nextQuestion(true);
+}
+function swapReveal(i){
+  G.swapMode=false; G.locked=true;
+  const okIdx=G.opts.findIndex(o=>o.ok), btns=[...document.querySelectorAll(".ans")];
+  btns.forEach(b=>b.disabled=true);
+  btns[okIdx].classList.add("ok");
+  const right = i===okIdx;
+  if(!right) btns[i].classList.add("bad");
+  right ? sfx.ok() : sfx.bad();
+  $("#resTxt").className = "res " + (right?"ok":"bad");
+  $("#resTxt").textContent = right ? "Θα ήταν σωστό!" : `Θα ήταν λάθος. Η σωστή ήταν η ${LET[okIdx]}.`;
+  $("#expTxt").textContent = (G.q.e ? G.q.e + " " : "") + "Πάμε στη νέα ερώτηση, για το ίδιο ποσό.";
+  $("#btnNext").textContent="Νέα ερώτηση";
+  $("#btnNext").onclick=()=>nextQuestion(true);
 }
 
 // modal
