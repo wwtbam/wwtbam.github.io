@@ -281,18 +281,28 @@ html,body,button{touch-action:manipulation}
 .main:has(.confirm:not(.hidden)){padding-bottom:112px!important}
 
 /* TV mode: big-screen layout for a TV (screen mirroring, Chromecast, HDMI) */
-body.tv #game{flex-direction:row}
-body.tv .ladder{position:static;transform:none;width:min(26vw,300px);border-left:2px solid var(--line)}
-body.tv .ladder li{font-size:clamp(11px,2.3vh,20px);padding:clamp(2px,.5vh,6px) 12px}
-body.tv .ladder-toggle,body.tv .curprize{display:none!important}
-body.tv .answers{grid-template-columns:1fr 1fr;gap:clamp(8px,2vh,18px) 34px}
-body.tv .question .hex>div{font-size:clamp(16px,4.2vh,42px);min-height:clamp(70px,16vh,170px);padding:clamp(10px,2.4vh,28px) 50px}
-body.tv .ans .hex>div{font-size:clamp(14px,3.4vh,32px);padding:clamp(8px,1.8vh,20px) 34px}
-body.tv .meta{font-size:clamp(12px,2.2vh,20px)}
-body.tv .main{padding-bottom:clamp(14px,3vh,30px)!important}
-body.tv .stage{justify-content:center}
-body.tv .topbar{flex-wrap:nowrap}
-body.tv .lifelines,body.tv .tools{width:auto}
+/* only in landscape: a phone or tablet held upright keeps the normal layout */
+@media (orientation:landscape){
+  body.tv #game{flex-direction:row}
+  body.tv .ladder{position:static;transform:none;width:min(26vw,300px);border-left:2px solid var(--line)}
+  body.tv .ladder li{font-size:clamp(11px,2.3vh,20px);padding:clamp(2px,.5vh,6px) 12px}
+  body.tv .ladder-toggle,body.tv .curprize{display:none!important}
+  body.tv .answers{grid-template-columns:1fr 1fr;gap:clamp(8px,2vh,18px) 34px}
+  body.tv .question .hex>div{font-size:clamp(16px,4.2vh,42px);min-height:clamp(70px,16vh,170px);padding:clamp(10px,2.4vh,28px) 50px}
+  body.tv .ans .hex>div{font-size:clamp(14px,3.4vh,32px);padding:clamp(8px,1.8vh,20px) 34px}
+  body.tv .meta{font-size:clamp(12px,2.2vh,20px)}
+  body.tv .main{padding-bottom:clamp(14px,3vh,30px)!important}
+  body.tv .stage{justify-content:center}
+  body.tv .topbar{flex-wrap:nowrap}
+  body.tv .lifelines,body.tv .tools{width:auto}
+}
+/* tablets held upright: use the space */
+@media (orientation:portrait) and (min-width:600px){
+  .stage{justify-content:center}
+  .question .hex>div{font-size:clamp(20px,3.4vw,30px);min-height:120px}
+  .ans .hex>div{font-size:clamp(17px,2.6vw,24px);padding-top:16px;padding-bottom:16px}
+  .answers{gap:14px}
+}
 .tvhelp{text-align:left;font-size:14.5px;line-height:1.5;margin:6px 0 12px}
 .tvhelp b{color:var(--gold2)}
 .tvhelp ol{padding-left:20px;margin:6px 0}
