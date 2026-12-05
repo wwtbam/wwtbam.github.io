@@ -27,3 +27,9 @@
 **WWTBAM** · Architected and authored by Dionysios Theofilopoulos.
 
 Ανεπίσημο, μη εμπορικό παιχνίδι εξάσκησης, χωρίς σχέση με την εκπομπή. Το «Who Wants to Be a Millionaire?» και όλα τα σχετικά δικαιώματα ανήκουν στους κατόχους του (Sony Pictures Television).
+
+## Αυτόματη ενημέρωση ερωτήσεων
+
+Κάθε πρωί (06:47 ώρα Ελλάδας) το GitHub Actions τρέχει το `src/auto_update.py`: ψάχνει τα νέα των τελευταίων ημερών μέσω του Claude API, γράφει 15–25 νέες ερωτήσεις επικαιρότητας στο `src/auto_ΗΜΕΡΟΜΗΝΙΑ.txt`, ελέγχει με το `src/build.py` και ανεβάζει το νέο `questions.js`. Αν κάτι αποτύχει, το site μένει όπως ήταν.
+
+Για να λειτουργήσει: Settings → Secrets and variables → Actions → New repository secret, με όνομα `ANTHROPIC_API_KEY` και τιμή ένα κλειδί από το console.anthropic.com. Χειροκίνητη εκτέλεση: καρτέλα Actions → «Ενημέρωση ερωτήσεων» → Run workflow.

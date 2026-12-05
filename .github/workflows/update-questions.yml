@@ -1,0 +1,43 @@
+name: Ενημέρωση ερωτήσεων
+
+on:
+  schedule:
+    - cron: "47 4 * * *"   # κάθε μέρα 06:47 ώρα Ελλάδας (χειμώνας)
+  workflow_dispatch: {}     # και χειροκίνητα από την καρτέλα Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-questions
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Νέες ερωτήσεις από τα νέα της ημέρας
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 src/auto_update.py
+      - name: Έλεγχος και χτίσιμο του questions.js
+        run: |
+          if ! python3 src/build.py; then
+            echo "Ο έλεγχος απέτυχε — αφαιρείται η σημερινή αυτόματη ενημέρωση"
+            git checkout -- questions.js
+            rm -f src/auto_$(date -u +%F).txt
+            exit 0
+          fi
+      - name: Commit & push
+        run: |
+          git config user.name "wwtbam-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src questions.js
+          if git diff --cached --quiet; then echo "Τίποτα νέο"; exit 0; fi
+          git commit -m "Αυτόματη ενημέρωση ερωτήσεων επικαιρότητας ($(date -u +%F))"
+          git push
