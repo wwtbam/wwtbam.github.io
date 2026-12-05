@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  models: read
 
 concurrency:
   group: update-questions
@@ -22,24 +21,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Διάγνωση GitHub Models
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -sS -i -m 60 -X POST https://models.github.ai/inference/chat/completions \
-            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/json" -H "Accept: application/vnd.github+json" \
-            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Say hi"}],"max_tokens":10}' | head -40
-      - name: Νέες ερωτήσεις από RSS ειδήσεων + GitHub Models
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 src/auto_update.py
+      - name: Νέες ερωτήσεις από το Wikidata (χωρίς AI, χωρίς κλειδί)
+        run: python3 src/wikidata_update.py
       - name: Έλεγχος και χτίσιμο του questions.js
         run: |
           if ! python3 src/build.py; then
             echo "Ο έλεγχος απέτυχε — αφαιρείται η σημερινή αυτόματη ενημέρωση"
             git checkout -- questions.js
-            rm -f src/auto_$(date -u +%F).txt
+            rm -f src/wd_$(date -u +%F).txt
             exit 0
           fi
       - name: Commit & push
