@@ -210,12 +210,14 @@ select.chip{background:#120748;color:inherit}
 .main:has(.htip:not(.hidden)){padding-bottom:180px!important}
 @media (max-width:600px){.main:has(.htip:not(.hidden)){padding-bottom:196px!important}}
 
+.ic{width:1.1em;height:1.1em;fill:currentColor;vertical-align:-.18em;margin-right:6px}
+
 /* big win */
 #celebrate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(circle at 50% 45%,#7a4a10 0%,#2c0e74 42%,#07021f 78%);animation:cin .5s ease-out}
 #celebrate .rays{position:absolute;left:50%;top:45%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;
   background:repeating-conic-gradient(rgba(255,200,90,.16) 0 7deg,transparent 7deg 20deg);animation:spin 18s linear infinite}
-#celebrate canvas,.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#celebrate svg.fx,.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .confetti{z-index:95}
 #celebrate .cbox{position:relative;text-align:center;padding:20px}
 #celebrate .cup{font-weight:800;letter-spacing:6px;font-size:clamp(20px,4vw,30px);color:#fff;animation:fade-up .6s .2s both}
@@ -397,7 +399,7 @@ select.chip{background:#120748;color:inherit}
     <div style="display:flex;gap:6px">
       <select class="chip" id="studyLevel" aria-label="Επίπεδο"></select>
       <button class="chip" id="btnRevealAll">Εμφάνιση απαντήσεων</button>
-      <button class="chip" id="btnStudyBack">← Αρχική</button>
+      <button class="chip" id="btnStudyBack"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Αρχική</button>
     </div>
   </div>
   <div class="studybar"><input class="chip" id="studySearch" type="search" placeholder="Αναζήτηση…" style="flex:1;min-width:160px;font-size:16px;background:transparent;color:inherit"><span class="stats" id="studyCount"></span></div>
@@ -702,11 +704,11 @@ function safeAmount(){ let s=0; SAFE.forEach(i=>{ if(G.lvl>i) s=PRIZES[i]; }); r
 function win(){
   sfx.win(); if(navigator.vibrate) navigator.vibrate([80,60,80,60,300]);
   const ov=document.createElement("div"); ov.id="celebrate";
-  ov.innerHTML=`<div class="rays"></div><canvas></canvas>
+  ov.innerHTML=`<div class="rays"></div><svg class="fx"></svg>
     <div class="cbox"><div class="cup">ΣΥΓΧΑΡΗΤΗΡΙΑ!</div><div class="camt">0 €</div>
     <div class="csub">Κέρδισες το μεγάλο έπαθλο!</div><button class="big cgo">Συνέχεια</button></div>`;
   document.body.appendChild(ov);
-  confetti(ov.querySelector("canvas"), 14000);
+  confetti(ov.querySelector("svg.fx"), 14000);
   const amt=ov.querySelector(".camt"), t0=performance.now()+1250, total=PRIZES[14];
   (function count(now){ const k=Math.min(1,Math.max(0,(now-t0)/2200)), e=1-Math.pow(1-k,3);
     amt.textContent=fmt(Math.round(total*e/100)*100); if(k<1) requestAnimationFrame(count); else ov.classList.add("done"); })(performance.now());
@@ -714,32 +716,36 @@ function win(){
     confetti(null, 5000); };
 }
 
-// confetti, gold coins and fireworks on a full-screen canvas
-function confetti(cv, ms){
-  if(!cv){ cv=document.createElement("canvas"); cv.className="confetti"; document.body.appendChild(cv); setTimeout(()=>cv.remove(), ms+1500); }
-  const x=cv.getContext("2d"), dpr=Math.min(2,devicePixelRatio||1);
-  const size=()=>{ cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; x.setTransform(dpr,0,0,dpr,0,0); }; size(); addEventListener("resize",size);
+// confetti, gold coins and fireworks, drawn as SVG
+const SVGNS="http://www.w3.org/2000/svg";
+function confetti(host, ms){
+  let svg = host;
+  if(!svg){ svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("class","confetti"); document.body.appendChild(svg); setTimeout(()=>svg.remove(), ms+4000); }
+  svg.innerHTML = `<defs><radialGradient id="coin" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffc107"/><stop offset="1" stop-color="#c77800"/></radialGradient></defs>`;
   const W=()=>innerWidth, H=()=>innerHeight, cols=["#ffd54f","#ffa726","#fff3c4","#66bb6a","#4fc3f7","#ef5350","#ab47bc"];
   const P=[], end=performance.now()+ms;
-  const piece=(px,py,burst)=>{ const a=Math.random()*Math.PI*2, sp=burst?2+Math.random()*7:0;
-    P.push({x:px, y:py, vx:burst?Math.cos(a)*sp:(Math.random()-.5)*2, vy:burst?Math.sin(a)*sp-2:2+Math.random()*3,
-      r:Math.random()*6.28, vr:(Math.random()-.5)*.3, s:5+Math.random()*7, c:cols[Math.random()*cols.length|0],
-      coin:!burst && Math.random()<.15, life:burst?70+Math.random()*40:9999, spark:burst}); };
+  const add=(px,py,burst)=>{
+    const a=Math.random()*Math.PI*2, sp=burst?2+Math.random()*7:0, coin=!burst && Math.random()<.15, c=cols[Math.random()*cols.length|0];
+    const g=document.createElementNS(SVGNS,"g"), s=5+Math.random()*7;
+    g.innerHTML = burst ? `<circle r="2.2" fill="${c}"/>`
+      : coin ? `<g><circle r="10" fill="url(#coin)" stroke="#a86400" stroke-width="1.2"/><circle r="7" fill="none" stroke="#e09a00" stroke-width="1"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#8d5a00">€</text></g>`
+      : `<rect x="${-s/2}" y="${-s/4}" width="${s}" height="${s/2}" fill="${c}"/>`;
+    svg.appendChild(g);
+    P.push({g, x:px, y:py, vx:burst?Math.cos(a)*sp:(Math.random()-.5)*2, vy:burst?Math.sin(a)*sp-2:2+Math.random()*3,
+      r:Math.random()*360, vr:(Math.random()-.5)*16, coin, life:burst?70+Math.random()*40:9999, spark:burst});
+  };
   let lastBoom=0;
   (function frame(now){
-    x.clearRect(0,0,W(),H());
-    if(now<end){ for(let i=0;i<3;i++) piece(Math.random()*W(), -20, false);
-      if(now-lastBoom>650){ lastBoom=now; const bx=W()*(.15+Math.random()*.7), by=H()*(.12+Math.random()*.35); for(let i=0;i<70;i++) piece(bx,by,true); } }
+    if(now<end){ for(let i=0;i<3;i++) add(Math.random()*W(), -20, false);
+      if(now-lastBoom>650){ lastBoom=now; const bx=W()*(.15+Math.random()*.7), by=H()*(.12+Math.random()*.35); for(let i=0;i<60;i++) add(bx,by,true); } }
     for(let i=P.length-1;i>=0;i--){ const p=P[i];
       p.x+=p.vx; p.y+=p.vy; p.vy+=p.spark?.08:.03; p.vx*=.99; p.r+=p.vr; p.life--;
-      if(p.y>H()+30 || p.life<=0){ P.splice(i,1); continue; }
-      x.save(); x.translate(p.x,p.y); x.rotate(p.r);
-      if(p.spark){ x.globalAlpha=Math.min(1,p.life/40); x.fillStyle=p.c; x.beginPath(); x.arc(0,0,2.2,0,6.28); x.fill(); }
-      else if(p.coin){ const w=Math.abs(Math.cos(p.r*2))*9+2; x.fillStyle="#ffb300"; x.beginPath(); x.ellipse(0,0,w,10,0,0,6.28); x.fill();
-        x.fillStyle="#ffe082"; x.beginPath(); x.ellipse(0,0,w*.7,7,0,0,6.28); x.fill(); if(w>6){ x.fillStyle="#8d5a00"; x.font="bold 11px sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("€",0,1); } }
-      else { x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); }
-      x.restore(); }
-    if(now<end || P.length) requestAnimationFrame(frame); else removeEventListener("resize",size);
+      if(p.y>H()+30 || p.life<=0){ p.g.remove(); P.splice(i,1); continue; }
+      const flip = p.coin ? ` scale(${Math.max(.15,Math.abs(Math.cos(p.r/40))).toFixed(2)},1)` : ` rotate(${p.r.toFixed(1)})`;
+      p.g.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})${flip}`);
+      if(p.spark) p.g.setAttribute("opacity", Math.min(1,p.life/40).toFixed(2));
+    }
+    if(now<end || P.length) requestAnimationFrame(frame);
   })(performance.now());
 }
 
@@ -756,8 +762,8 @@ function endGame(how){
   $("#endMsg").textContent = msg + " Παρακάτω όλες οι ερωτήσεις του παιχνιδιού με τις σωστές απαντήσεις.";
   $("#review").innerHTML = G.log.map(r=>`<div class="ritem"><div class="rl">Ερ. ${r.lvl+1} · ${CAT[r.q.c]} · ${fmt(PRIZES[r.lvl])}</div>
     <div class="rq">${esc(r.q.q)}</div>
-    ${r.walked?`<div class="rl" style="color:var(--gold2)">Αποχώρησες σε αυτή την ερώτηση</div>`:r.right?"":`<div class="rx">✗ Η απάντησή σου: ${r.sel?esc(r.sel):"(χωρίς απάντηση)"}</div>`}
-    <div class="ra">✓ ${esc(r.q.a[0])}</div><div class="re">${esc(r.q.e||"")}</div></div>`).join("");
+    ${r.walked?`<div class="rl" style="color:var(--gold2)">Αποχώρησες σε αυτή την ερώτηση</div>`:r.right?"":`<div class="rx"><svg class="ic" viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>Η απάντησή σου: ${r.sel?esc(r.sel):"(χωρίς απάντηση)"}</div>`}
+    <div class="ra"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>${esc(r.q.a[0])}</div><div class="re">${esc(r.q.e||"")}</div></div>`).join("");
   show("end");
 }
 
@@ -871,7 +877,7 @@ function renderStudy(){
   const dn = l => `Επίπεδο ${l} · ${fmt(PRIZES[l-1])}`;
   $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}"><div class="rl">${CAT[q.c]} · ${dn(q.d)}</div>
     <div class="rq">${esc(q.q)}</div><div class="rl" style="margin-top:4px">${shuffle(q.a.slice()).map(esc).join(" · ")}</div>
-    <div class="ra">✓ ${esc(q.a[0])}</div><div class="re">${esc(q.e||"")}</div><button class="show">Δείξε απάντηση</button></div>`).join("");
+    <div class="ra"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>${esc(q.a[0])}</div><div class="re">${esc(q.e||"")}</div><button class="show">Δείξε απάντηση</button></div>`).join("");
   document.querySelectorAll("#studyList .show").forEach(b=>b.onclick=()=>b.parentElement.classList.remove("hideans"));
   $("#btnRevealAll").textContent = revealAll ? "Απόκρυψη απαντήσεων" : "Εμφάνιση απαντήσεων";
 }
