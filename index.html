@@ -564,7 +564,11 @@ function nextQuestion(swapping=false){
   $("#confirm").classList.add("hidden"); $("#after").classList.add("hidden");
   $("#btnWalk").disabled=false; $("#btnWalk").style.opacity=G.lvl?1:.4;
   renderLadder(); startTimer(swapping);
-  sfx.question(G.lvl); }
+  sfx.question(G.lvl);
+  const st=$(".stage"); st.classList.remove("enter"); void st.offsetWidth; st.classList.add("enter");
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 // timer (off for now)
 function startTimer(keep){
@@ -591,13 +595,11 @@ function choose(i){
   G.sel=i;
   document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
   $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
- 
 }
 function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
   if(G.sel<0 || G.locked) return;
   G.locked=true; hideConfirm(); sfx.lock();
- 
   document.querySelectorAll(".ans").forEach(b=>b.disabled=true);
   $("#btnWalk").disabled=true;
   const wait = G.lvl<5 ? 1400 : G.lvl<10 ? 2600 : 4200;   // longer wait as the money goes up
@@ -620,12 +622,10 @@ function reveal(sel){
     if(G.lvl===14){ win(); return; }
     res.className="res ok";
     res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
-   
     $("#btnNext").textContent="Επόμενη ερώτηση";
     $("#btnNext").onclick=()=>{ G.lvl++; nextQuestion(); };
   }else{
     sfx.bad();
-   
     if(sel>=0) btns[sel].classList.add("bad");
     res.className="res bad";
     res.textContent = sel<0 ? `Τέλος χρόνου! Η σωστή ήταν η ${LET[okIdx]}.` : `Λάθος… Η σωστή ήταν η ${LET[okIdx]}.`;
