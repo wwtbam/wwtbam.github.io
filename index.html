@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WWTBAM</title>
 <meta name="theme-color" content="#120748">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&display=swap&subset=greek" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
@@ -17,7 +20,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{
-  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--txt);
+  font-family:"Commissioner","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--txt);
   background:radial-gradient(ellipse at 50% 20%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%) fixed;
   min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:transparent;
 }
@@ -124,6 +127,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .after .exp{font-size:14px;color:#dbe2ff;line-height:1.45;max-width:640px}
 
 /* Σκάλα ποσών */
+button,input,select,textarea{font-family:inherit}
+.ladder ol{font-variant-numeric:tabular-nums}
 .ladder{width:250px;flex:none;padding:14px 12px;background:linear-gradient(#0d0538,#04021a);border-left:2px solid var(--line);display:flex;flex-direction:column}
 .ladder h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:8px}
 .ladder ol{list-style:none;display:flex;flex-direction:column-reverse;gap:2px;flex:1;justify-content:flex-end}
