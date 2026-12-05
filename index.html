@@ -269,6 +269,73 @@ html,body,button{touch-action:manipulation}
 .ring .left.low{stroke:#ff5252}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums}
 
+/* question change */
+.stage{transition:opacity .38s ease, transform .38s ease}
+.stage.leaving{opacity:0;transform:translateY(-10px)}
+#after.fading{opacity:0;transition:opacity .25s}
+.stage.enter .question{animation:qin .55s cubic-bezier(.2,.8,.2,1) both}
+.stage.enter .ans{animation:qin .5s cubic-bezier(.2,.8,.2,1) both}
+.stage.enter .ans:nth-child(1){animation-delay:.18s}.stage.enter .ans:nth-child(2){animation-delay:.26s}
+.stage.enter .ans:nth-child(3){animation-delay:.34s}.stage.enter .ans:nth-child(4){animation-delay:.42s}
+
+.main:has(.confirm:not(.hidden)){padding-bottom:112px!important}
+
+/* TV mode: big-screen layout for a TV (screen mirroring, Chromecast, HDMI) */
+body.tv #game{flex-direction:row}
+body.tv .ladder{position:static;transform:none;width:min(26vw,300px);border-left:2px solid var(--line)}
+body.tv .ladder li{font-size:clamp(11px,2.3vh,20px);padding:clamp(2px,.5vh,6px) 12px}
+body.tv .ladder-toggle,body.tv .curprize{display:none!important}
+body.tv .answers{grid-template-columns:1fr 1fr;gap:clamp(8px,2vh,18px) 34px}
+body.tv .question .hex>div{font-size:clamp(16px,4.2vh,42px);min-height:clamp(70px,16vh,170px);padding:clamp(10px,2.4vh,28px) 50px}
+body.tv .ans .hex>div{font-size:clamp(14px,3.4vh,32px);padding:clamp(8px,1.8vh,20px) 34px}
+body.tv .meta{font-size:clamp(12px,2.2vh,20px)}
+body.tv .main{padding-bottom:clamp(14px,3vh,30px)!important}
+body.tv .stage{justify-content:center}
+body.tv .topbar{flex-wrap:nowrap}
+body.tv .lifelines,body.tv .tools{width:auto}
+.tvhelp{text-align:left;font-size:14.5px;line-height:1.5;margin:6px 0 12px}
+.tvhelp b{color:var(--gold2)}
+.tvhelp ol{padding-left:20px;margin:6px 0}
+.tvrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+
+/* remote (phone side) */
+#remote{position:fixed;inset:0;z-index:200;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px 24px;
+  background:radial-gradient(ellipse at 50% 0,#3a1d8f,#120748 55%,#04021a);display:flex;flex-direction:column;gap:12px}
+#remote .rhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+#remote .rhead b{color:var(--gold2);letter-spacing:3px;font-size:15px}
+#rbody{display:flex;flex-direction:column;gap:12px;flex:1}
+.rwait{text-align:center;margin:40px 0 10px;font-size:18px;color:var(--muted)}
+.rnum{text-align:center;font-weight:700;color:var(--gold2)}
+.rq{text-align:center;font-size:17px;font-weight:600;line-height:1.35;padding:12px;border:1px solid rgba(200,210,255,.3);border-radius:14px;background:rgba(5,3,29,.6)}
+.rans{display:grid;gap:10px}
+.ra{display:flex;gap:12px;align-items:center;text-align:left;padding:16px 18px;border-radius:16px;font-size:17px;font-weight:600;
+  border:2px solid var(--line);background:linear-gradient(180deg,#1c1460,#05031d 50%,#191157)}
+.ra i{font-style:normal;color:var(--gold);font-weight:800}
+.ra.sel{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1a0d00}.ra.sel i{color:#1a0d00}
+.ra.ok{background:var(--ok)}.ra.bad{background:var(--bad)}.ra.gone{visibility:hidden}
+.rbig{padding:16px;border-radius:999px;font-size:18px;font-weight:800;color:#1b1300;background:linear-gradient(180deg,#ffd27a,#ff9d1a 55%,#f08200)}
+.rbtn{padding:12px 14px;border-radius:14px;font-size:15px;font-weight:600;border:1px solid rgba(160,150,255,.45);background:rgba(255,255,255,.06)}
+.rll{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rused{padding:12px 14px;border-radius:14px;font-size:15px;text-align:center;color:var(--muted);text-decoration:line-through;border:1px dashed rgba(160,150,255,.25)}
+.rwalk{border-color:var(--gold);color:var(--gold2)}
+.rconf{display:grid;gap:8px;text-align:center;font-weight:700;color:var(--gold2)}
+.rres{text-align:center;font-weight:800;font-size:18px;color:#ff8a8a}.rres.ok{color:#6ee07f}
+.rtitle{text-align:center;font-weight:800;font-size:18px;color:var(--gold2)}
+.rtext{text-align:center;line-height:1.45}
+.rbtns{display:grid;gap:8px}
+.rbars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.rbars span{padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.06);font-weight:700}
+.rbars b{display:block;color:var(--gold)}
+.rwin{text-align:center;font-size:44px;font-weight:800;color:var(--gold);margin:40px 0 10px}
+.qr{width:min(240px,60vw);margin:6px auto;background:#fff;border-radius:12px;padding:6px}
+.qr svg{display:block;width:100%;height:auto}
+.code{font-size:22px;letter-spacing:4px}
+.codein{display:block;width:100%;max-width:240px;margin:8px auto 12px;padding:12px;border-radius:12px;border:2px solid var(--line);background:#0a0433;color:#fff;
+  font:inherit;font-size:26px;font-weight:800;letter-spacing:8px;text-align:center;text-transform:uppercase}
+.tvsep{margin:16px 0 4px;padding-top:12px;border-top:1px solid rgba(200,210,255,.2);font-weight:800;color:var(--gold2)}
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);z-index:150;padding:10px 18px;border-radius:999px;
+  background:#fff;color:#1a1040;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:fade-up .25s}
+
 /* big win */
 #celebrate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(circle at 50% 45%,#7a4a10 0%,#2c0e74 42%,#07021f 78%);animation:cin .5s ease-out}
@@ -390,6 +457,7 @@ button:focus:not(:focus-visible){outline:none}
     <div class="row"><span>Μουσική</span><button class="switch on" id="swMusic" aria-label="Μουσική"></button></div>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
+    <button class="ghost" id="btnTV"><svg class="ic" viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18z"/></svg>Παίξε στην τηλεόραση</button>
     <div class="stats" id="stats"></div>
   </div>
   <footer class="credits">
@@ -722,7 +790,15 @@ function startGame(){
   show("game"); nextQuestion();
 }
 
+// Fade the old question out before the new one comes in.
 function nextQuestion(swapping=false){
+  const st=$(".stage");
+  clearTimeout(autoTimer); $("#btnNext").classList.remove("auto");
+  if(!G.q){ showQuestion(swapping); return; }
+  st.classList.add("leaving"); $("#after").classList.add("fading");
+  setTimeout(()=>{ st.classList.remove("leaving"); $("#after").classList.remove("fading"); showQuestion(swapping); }, 380);
+}
+function showQuestion(swapping){
   const q = pickQuestion(G.lvl);
   if(!q){ endGame("noq"); return; }
   clearTimeout(autoTimer); $("#btnNext").classList.remove("auto");
@@ -1062,6 +1138,154 @@ function renderStudy(){
 // events
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; store.set("mode",mode); renderHome(); });
 $("#swSound").onclick=()=>{ sound=!sound; store.set("sound",sound); renderHome(); };
+// TV: there is no reliable way to "send" a web page to every TV, so we use the
+// device's own screen mirroring / casting and switch to a layout made for a big screen.
+let tvMode = store.get("tv", false) || /[?&]tv=1/.test(location.search);
+function applyTV(){ document.body.classList.toggle("tv", tvMode); }
+applyTV();
+$("#btnTV").onclick=()=>{
+  const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1), android=/Android/.test(ua);
+  const how = ios ? `<ol><li>Άνοιξε το <b>Κέντρο ελέγχου</b> (σύρε από πάνω δεξιά).</li><li>Πάτα <b>Αντικατοπτρισμός οθόνης</b> και διάλεξε Apple TV ή τηλεόραση με AirPlay.</li><li>Γύρισε το κινητό <b>οριζόντια</b>.</li></ol>`
+    : android ? `<ol><li>Σύρε από πάνω για τις <b>γρήγορες ρυθμίσεις</b>.</li><li>Πάτα <b>Μετάδοση οθόνης</b> (ή Smart View / Screen Cast) και διάλεξε την τηλεόραση.</li><li>Γύρισε το κινητό <b>οριζόντια</b>.</li></ol>`
+    : `<ol><li>Στον Chrome ή στον Edge: μενού <b>⋮</b> → <b>Μετάδοση…</b> και διάλεξε Chromecast ή smart TV. Ή σύνδεσε την τηλεόραση με καλώδιο HDMI.</li><li>Πάτα <b>Πλήρης οθόνη</b> παρακάτω.</li></ol>`;
+  modal(`<div class="tvhead">Στην τηλεόραση</div>
+    <div class="tvhelp">${how}Η <b>Λειτουργία TV</b> βάζει τις απαντήσεις σε δύο στήλες, δείχνει πάντα τη σκάλα με τα ποσά και μεγαλώνει τα γράμματα για να διαβάζονται από τον καναπέ.</div>
+    <div class="row"><span>Λειτουργία TV</span><button class="switch ${tvMode?"on":""}" id="swTV" aria-label="Λειτουργία TV"></button></div>
+    <div class="tvrow">${document.fullscreenEnabled?`<button class="btn yes" id="btnFS">Πλήρης οθόνη</button>`:""}</div>
+    <div class="tvsep">Κινητό ή tablet ως χειριστήριο</div>
+    <div class="tvhelp">Άνοιξε το παιχνίδι στην τηλεόραση, στον υπολογιστή που είναι συνδεδεμένος με αυτήν ή σε μια καρτέλα που μεταδίδεις. Πάτα <b>Σύνδεση χειριστηρίου</b> και σκάναρε τον κωδικό με το κινητό.</div>
+    <div class="tvrow"><button class="btn yes" id="btnHostRemote">Σύνδεση χειριστηρίου</button><button class="btn no" id="btnBeRemote">Αυτό είναι το χειριστήριο</button></div>
+    <div class="tvrow"><button class="btn no" data-close>Κλείσιμο</button></div>`);
+  $("#btnHostRemote").onclick=()=>remoteHost();
+  $("#btnBeRemote").onclick=()=>{ $("#modalBox").innerHTML=`<div class="tvhead">Χειριστήριο</div>
+    <div class="tvhelp">Γράψε τον κωδικό που δείχνει η τηλεόραση.</div>
+    <input id="rcode" class="codein" maxlength="5" autocomplete="off" inputmode="numeric" pattern="[0-9]*" placeholder="00000">
+    <div class="tvrow"><button class="btn yes" id="rgo">Σύνδεση</button><button class="btn no" data-close>Άκυρο</button></div>`;
+    document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);
+    $("#rgo").onclick=()=>{ const c=$("#rcode").value.replace(/\D/g,""); if(c.length===5){ closeModal(); remoteClient(c); } };
+    $("#rcode").focus(); };
+  $("#swTV").onclick=e=>{ tvMode=!tvMode; store.set("tv",tvMode); applyTV(); e.target.classList.toggle("on",tvMode); };
+  const fs=$("#btnFS"); if(fs) fs.onclick=()=>{ document.documentElement.requestFullscreen().catch(()=>{}); if(!tvMode){ tvMode=true; store.set("tv",true); applyTV(); } closeModal(); };
+};
+// ---------------------------------------------------------------------------
+// Phone as a remote. The TV page and the phone talk directly over WebRTC
+// (PeerJS, using its free public broker only to find each other). The TV runs
+// the game; the phone gets a simple picture of what is on screen and sends
+// back which button was pressed.
+const RTC_PREFIX = "wwtbam-tv-";
+const loadScript = src => new Promise((ok, bad)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok();
+  const sc=document.createElement("script"); sc.src=src; sc.onload=ok; sc.onerror=bad; document.head.appendChild(sc); });
+const PEERJS = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+const QRLIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+let rtc = {peer:null, conn:null, code:"", obs:null, timer:null};
+
+async function remoteHost(){
+  try{ ac(); }catch(e){}                         // unlock sound on the TV with this click
+  tvMode=true; store.set("tv",true); applyTV();
+  $("#modalBox").innerHTML=`<div class="tvhead">Σύνδεση χειριστηρίου</div><div class="tvhelp" style="text-align:center">Ετοιμάζω τη σύνδεση…</div>`;
+  try{ await Promise.all([loadScript(PEERJS), loadScript(QRLIB)]); }
+  catch(e){ $("#modalBox .tvhelp").textContent="Δεν φόρτωσε η σύνδεση. Έλεγξε το ίντερνετ."; return; }
+  const code=String(10000+rnd(90000)), id=RTC_PREFIX+code;
+  if(rtc.peer) try{ rtc.peer.destroy(); }catch(e){}
+  rtc.peer=new Peer(id); rtc.code=code;
+  rtc.peer.on("open",()=>{
+    const url=location.origin+location.pathname+"?remote="+encodeURIComponent(code);
+    const qr=qrcode(0,"M"); qr.addData(url); qr.make();
+    $("#modalBox").innerHTML=`<div class="tvhead">Σύνδεση χειριστηρίου</div>
+      <div class="qr">${qr.createSvgTag({cellSize:6, margin:2, scalable:true})}</div>
+      <div class="tvhelp" style="text-align:center">Σκάναρε με την κάμερα του κινητού<br>ή γράψε τον κωδικό <b class="code">${code}</b></div>
+      <div class="tvrow"><button class="btn no" data-close>Κλείσιμο</button></div>`;
+    document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);
+  });
+  rtc.peer.on("error",e=>{ const h=$("#modalBox .tvhelp"); if(h) h.textContent="Πρόβλημα σύνδεσης ("+(e.type||"σφάλμα")+"). Δοκίμασε ξανά."; });
+  rtc.peer.on("connection",c=>{
+    if(rtc.conn) try{ rtc.conn.close(); }catch(e){}
+    rtc.conn=c;
+    c.on("open",()=>{ closeModal(); toast("Το χειριστήριο συνδέθηκε"); watchScreen(); sendSnap(); });
+    c.on("data",d=>{ if(d && d.click){ const el=document.querySelector(`[data-rid="${d.click}"]`); if(el && !el.disabled) el.click(); } });
+    c.on("close",()=>toast("Το χειριστήριο αποσυνδέθηκε"));
+  });
+}
+
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+
+// what the phone needs to draw: visible text and the buttons it may press
+let ridN=0;
+const rid = el => el.dataset.rid || (el.dataset.rid = "r"+(++ridN));
+const shown = el => el && el.getClientRects().length>0 && !el.closest(".hidden");   // offsetParent is null for fixed elements
+function snapshot(){
+  const scr=["home","game","end","study"].find(id=>!$("#"+id).classList.contains("hidden"));
+  const st={scr};
+  const cel=$("#celebrate"); if(cel){ st.win={t:cel.querySelector(".camt").textContent, go:cel.classList.contains("done")?rid(cel.querySelector(".cgo")):null}; return st; }
+  if(!$("#modal").classList.contains("hidden")){
+    const box=$("#modalBox");
+    st.modal={title:(box.querySelector(".tvhead,h2")||{}).textContent||"",
+      text:[...box.querySelectorAll(".speech,.tvnote,p,#pt")].filter(shown).map(e=>e.textContent.trim()).join(" · "),
+      bars:[...box.querySelectorAll(".bar span")].map(e=>e.textContent),
+      btns:[...box.querySelectorAll("button")].filter(b=>shown(b) && !b.closest(".row")).map(b=>({id:rid(b), t:b.innerText.trim().replace(/\s+/g," ")}))};
+  }
+  if(scr==="game"){
+    st.num=$("#qNum").textContent; st.q=$("#qText").textContent;
+    st.ans=[...document.querySelectorAll(".ans")].map((b,i)=>({id:rid(b), l:LET[i], t:b.querySelector("span:last-child").textContent,
+      c:["gone","sel","ok","bad"].filter(k=>b.classList.contains(k)).join(" "), d:b.disabled}));
+    st.ll=["ll5050","llAud","llPhone","llSwap"].map(id=>{ const b=$("#"+id); return {id:rid(b), n:b.parentElement.querySelector("span").textContent, used:b.classList.contains("used")}; });
+    if(shown($("#confirm"))) st.confirm={yes:rid($("#btnYes")), no:rid($("#btnNo"))};
+    if(shown($("#after"))) st.after={res:$("#resTxt").textContent, ok:$("#resTxt").classList.contains("ok"), next:rid($("#btnNext")), label:$("#btnNext").textContent};
+    st.walk=$("#btnWalk").disabled ? null : rid($("#btnWalk"));
+  } else if(scr==="home"){ st.start=rid($("#btnStart")); }
+  else if(scr==="end"){ st.title=($("#end h2,#end .win")||{}).textContent||""; st.btns=[...document.querySelectorAll("#end button")].filter(shown).map(b=>({id:rid(b), t:b.innerText.trim()})); }
+  return st;
+}
+function sendSnap(){ if(rtc.conn && rtc.conn.open) try{ rtc.conn.send(snapshot()); }catch(e){} }
+function watchScreen(){
+  if(rtc.obs) return;
+  rtc.obs=new MutationObserver(()=>{ clearTimeout(rtc.timer); rtc.timer=setTimeout(sendSnap,120); });
+  rtc.obs.observe(document.body,{subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["class","disabled"]});
+}
+
+// the phone side
+async function remoteClient(code){
+  const id=RTC_PREFIX+code;
+  const ui=document.createElement("div"); ui.id="remote"; document.body.appendChild(ui);
+  ui.innerHTML=`<div class="rhead"><b>WWTBAM</b><span id="rstat">Σύνδεση…</span></div><div id="rbody"><p class="rwait">Συνδέομαι με την τηλεόραση…</p></div>`;
+  keepAwake(true);
+  try{ await loadScript(PEERJS); }catch(e){ $("#rbody").innerHTML=`<p class="rwait">Δεν φόρτωσε η σύνδεση. Έλεγξε το ίντερνετ.</p>`; return; }
+  const peer=new Peer(), send=x=>{ try{ conn.send(x); }catch(e){} };
+  let conn=null;
+  const fail=msg=>{ $("#rstat").textContent="Εκτός σύνδεσης";
+    $("#rbody").innerHTML=`<p class="rwait">${msg}</p><button class="big" id="rretry">Ξανά σύνδεση</button>`;
+    $("#rretry").onclick=()=>{ ui.remove(); try{ peer.destroy(); }catch(e){} remoteClient(code); }; };
+  peer.on("open",()=>{
+    conn=peer.connect(id,{reliable:true});
+    conn.on("open",()=>{ $("#rstat").textContent="Συνδεδεμένο"; if(navigator.vibrate) navigator.vibrate(40); });
+    conn.on("data",st=>drawRemote(st, send));
+    conn.on("close",()=>fail("Η σύνδεση με την τηλεόραση έκλεισε."));
+  });
+  peer.on("error",e=>fail(e.type==="peer-unavailable" ? "Δεν βρέθηκε τηλεόραση με αυτόν τον κωδικό." : "Πρόβλημα σύνδεσης."));
+}
+function drawRemote(st, send){
+  const b=(id,html,cls="")=>id?`<button class="${cls}" data-r="${id}">${html}</button>`:"";
+  let h="";
+  if(st.win) h=`<div class="rwin">${esc(st.win.t)}</div>${b(st.win.go,"Συνέχεια","rbig")}`;
+  else if(st.modal) h=`<div class="rtitle">${esc(st.modal.title)}</div>${st.modal.bars.some(x=>x)?`<div class="rbars">${st.modal.bars.map((x,i)=>`<span><b>${LET[i]}</b>${esc(x)}</span>`).join("")}</div>`:""}
+      ${st.modal.text?`<p class="rtext">${esc(st.modal.text)}</p>`:""}<div class="rbtns">${st.modal.btns.map(x=>b(x.id,esc(x.t),"rbtn")).join("")}</div>`;
+  else if(st.scr==="game"){
+    h=`<div class="rnum">${esc(st.num)}</div><div class="rq">${esc(st.q)}</div>
+      <div class="rans">${st.ans.map(a=>b(a.id,`<i>${a.l}</i>${esc(a.t)}`,"ra "+a.c)).join("")}</div>`;
+    if(st.confirm) h+=`<div class="rconf">Τελική απάντηση;${b(st.confirm.yes,"Κλείδωσε","rbig")}${b(st.confirm.no,"Άκυρο","rbtn")}</div>`;
+    else if(st.after) h+=`<div class="rres ${st.after.ok?"ok":""}">${esc(st.after.res)}</div>${b(st.after.next,esc(st.after.label),"rbig")}`;
+    else h+=`<div class="rll">${st.ll.map(l=>b(l.used?null:l.id,esc(l.n),"rbtn")||`<span class="rused">${esc(l.n)}</span>`).join("")}</div>${b(st.walk,"Αποχωρώ","rbtn rwalk")}`;
+  }
+  else if(st.scr==="home") h=`<p class="rwait">Έτοιμοι;</p>${b(st.start,"Ξεκίνα το παιχνίδι","rbig")}`;
+  else if(st.scr==="end") h=`<div class="rtitle">${esc(st.title)}</div><div class="rbtns">${st.btns.map(x=>b(x.id,esc(x.t),"rbtn")).join("")}</div>`;
+  else h=`<p class="rwait">Δες την τηλεόραση</p>`;
+  const body=$("#rbody"); body.innerHTML=h;
+  body.querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{ send({click:x.dataset.r}); if(navigator.vibrate) navigator.vibrate(15); });
+}
+{ const m=location.search.match(/[?&]remote=(\d{5})/); if(m) setTimeout(()=>remoteClient(m[1]), 300);
+  // wwtbam.github.io/?host=1 opens straight to the QR code (handy on a TV browser)
+  if(/[?&]host=1/.test(location.search)) setTimeout(()=>{ modal(""); remoteHost(); }, 1700); }
+
 $("#swMusic").onclick=()=>{ musicOn=!musicOn; store.set("music",musicOn); renderHome(); if(!musicOn) music.stop(); };
 $("#btnStart").onclick=startGame;
 $("#btnAgain").onclick=startGame;

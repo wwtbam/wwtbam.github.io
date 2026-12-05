@@ -10,6 +10,7 @@ Play: https://wwtbam.github.io
 - A question is never repeated on the same device
 - Study mode with every question, search and filters
 - Installable on the phone (Add to Home Screen), works offline, keeps the screen on while playing
+- TV mode for parties: open https://wwtbam.github.io/?host=1 on the TV browser (e.g. Samsung Tizen), scan the QR code with a phone and use the phone as the remote. The two devices talk directly over WebRTC (PeerJS); no server of our own
 
 ## Questions
 
