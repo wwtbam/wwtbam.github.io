@@ -1,4 +1,4 @@
-// Service worker: πρώτα δίκτυο (για να έρχονται πάντα οι νέες ερωτήσεις), αλλιώς από την cache — παίζει και offline.
+// Network first so new questions always load; falls back to the cache when offline.
 const CACHE = "wwtbam-v1";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });

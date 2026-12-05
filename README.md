@@ -1,35 +1,47 @@
 # WWTBAM
 
-Παιχνίδι προετοιμασίας για το «Ποιος θέλει να γίνει εκατομμυριούχος».
+Practice game for «Ποιος θέλει να γίνει εκατομμυριούχος», in Greek.
 
-**Παίξε online:** https://wwtbam.github.io
+Play: https://wwtbam.github.io
 
-Παιχνίδι εξάσκησης στα ελληνικά, με 15 ερωτήσεις έως τα 100.000 € (όπως η τωρινή ελληνική εκδοχή) και τις 4 βοήθειες:
-**50:50**, **κοινό**, **τηλεφώνημα σε φίλο** και **αλλαγή ερώτησης**.
+- 15 questions up to 100.000 €, safe havens at 500 € and 5.000 €
+- Lifelines: 50:50, ask the audience, phone a friend, switch the question
+- ~1.700 questions, levels 1–15: news (2015–2026) and general knowledge
+- A question is never repeated on the same device
+- Optional host voice that reads the questions out (uses the device's Greek text-to-speech voice)
+- Study mode with every question, search and filters
+- Installable on the phone (Add to Home Screen), works offline, keeps the screen on while playing
 
-- Πάνω από 1.600 ερωτήσεις με κλιμακούμενη δυσκολία, γραμμένες στο ύφος του ελληνικού σόου (χωρίς ερωτήσεις που έχουν ήδη πέσει αυτούσιες): κάθε ερώτηση έχει επίπεδο 1–15, όσο και η θέση της στη σκάλα
-- Επικαιρότητα 2025–2026, παλαιότερη επικαιρότητα (2015–2024) και «ιδιαίτερες» ερωτήσεις γενικών γνώσεων, παροιμίες, μυθολογία, ιστορία
-- Εγγυημένα ποσά στα 500 € και 5.000 €
-- Εξήγηση μετά από κάθε απάντηση και ανασκόπηση στο τέλος
-- Η οθόνη μένει αναμμένη όσο παίζεις
-- Λειτουργία «Μελέτη» με όλες τις ερωτήσεις
+## Questions
 
-Οι ερωτήσεις γράφονται στα αρχεία `src/*.txt`, μία ανά γραμμή:
+Questions live in `src/*.txt`, one per line:
 
 ```
-επίπεδο|κατηγορία(r/p/w)|ερώτηση|ΣΩΣΤΗ|λάθος|λάθος|λάθος|εξήγηση
+level|cat|question|RIGHT|wrong|wrong|wrong|explanation
 ```
 
-Μετά τρέχει `python3 src/build.py`, που ελέγχει για διπλότυπα και φτιάχνει το `questions.js`.
+`level` is 1–15, `cat` is `r` (2025–26 news), `p` (2015–24 news) or `w` (general).
+The right answer always goes first; the game shuffles them.
 
----
+```
+python3 src/build.py
+```
 
-**WWTBAM** · Architected and authored by Dionysios Theofilopoulos.
+checks the files (field count, duplicate answers, duplicate questions) and writes `questions.js`.
 
-Ανεπίσημο, μη εμπορικό παιχνίδι εξάσκησης, χωρίς σχέση με την εκπομπή. Το «Who Wants to Be a Millionaire?» και όλα τα σχετικά δικαιώματα ανήκουν στους κατόχους του (Sony Pictures Television).
+## Daily update
 
-## Αυτόματη ενημέρωση ερωτήσεων
+`.github/workflows/update-questions.yml` runs every morning at 06:47 (Athens). It runs
+`src/wikidata_update.py`, which asks Wikidata for well-known people who died in the last
+ten days and writes a few questions about them to `src/wd_<date>.txt`. Wrong answers are
+people with the same occupation and of the same generation. No API keys are needed.
+If anything new was added, the workflow rebuilds `questions.js`, commits and tags a release.
 
-Κάθε πρωί (06:47 ώρα Ελλάδας) το GitHub Actions τρέχει το `src/wikidata_update.py`, χωρίς AI και χωρίς κλειδιά: διαβάζει από τα ανοιχτά δεδομένα του Wikidata ποια γνωστά πρόσωπα (Έλληνες και ξένοι) πέθαναν τις τελευταίες ημέρες και φτιάχνει ερωτήσεις («Ποιος ηθοποιός πέθανε…», «Σε ποια ηλικία…», «Από ποια χώρα…») με λάθος απαντήσεις από πρόσωπα του ίδιου επαγγέλματος και της ίδιας γενιάς. Τις γράφει στο `src/wd_ΗΜΕΡΟΜΗΝΙΑ.txt`, τις ελέγχει με το `src/build.py` και ανεβάζει το νέο `questions.js`. Αν κάτι αποτύχει, το site μένει όπως ήταν.
+It can also be started by hand from the Actions tab.
 
-Χειροκίνητη εκτέλεση: καρτέλα Actions → «Ενημέρωση ερωτήσεων» → Run workflow.
+## Credits
+
+WWTBAM, architected and authored by Dionysios Theofilopoulos.
+
+Unofficial, non-commercial practice game, not affiliated with the show.
+«Who Wants to Be a Millionaire?» and all related rights belong to their owners (Sony Pictures Television).

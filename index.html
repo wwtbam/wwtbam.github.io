@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .hidden{display:none!important}
 .screen{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
 
-/* ---------- Αρχική ---------- */
+/* home */
 #home{align-items:center;justify-content:center;padding:24px 16px;text-align:center;gap:22px}
 .logo{width:190px;height:190px;border-radius:50%;display:grid;place-items:center;position:relative;text-align:center;
   background:radial-gradient(circle,#5b3fd6 0%,#22107a 55%,#08032a 100%);
@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .ghost{padding:11px;border-radius:999px;border:1px solid #5a4ac0;font-size:14px;color:var(--txt);background:rgba(40,22,120,.4)}
 .stats{font-size:12.5px;color:var(--muted);text-align:center}
 
-/* ---------- Παιχνίδι ---------- */
+/* game */
 #game{flex-direction:row}
 .main{flex:1;display:flex;flex-direction:column;padding:14px 18px 18px;min-width:0}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .timer span{position:relative}
 .timer.low{background:conic-gradient(var(--bad) var(--p,100%),#2a1a6a 0)}
 
-/* Πλαίσια σε σχήμα εξαγώνου όπως στην εκπομπή */
+/* hexagon boxes */
 .hexwrap{position:relative;display:flex;align-items:center}
 .hexwrap::before{content:"";position:absolute;left:-18px;right:-18px;top:50%;height:2px;background:var(--line);z-index:0}
 .hex{position:relative;z-index:1;width:100%;
@@ -131,7 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .after .res.ok{color:#5ef28a}.after .res.bad{color:#ff7a88}
 .after .exp{font-size:14px;color:#dbe2ff;line-height:1.45;max-width:640px}
 
-/* Σκάλα ποσών */
+/* money ladder */
 button,input,select,textarea{font-family:inherit}
 .ladder ol{font-variant-numeric:tabular-nums}
 .ladder{width:250px;flex:none;padding:14px 12px;background:linear-gradient(#0d0538,#04021a);border-left:2px solid var(--line);display:flex;flex-direction:column}
@@ -145,7 +145,7 @@ button,input,select,textarea{font-family:inherit}
 .ladder li.cur .n{color:#3b2500}
 .ladder .used-note{font-size:11.5px;color:var(--muted);text-align:center;margin-top:8px;line-height:1.4}
 
-/* Παράθυρα */
+/* modals */
 .modal{position:fixed;inset:0;background:rgba(0,2,20,.72);display:grid;place-items:center;z-index:20;padding:16px}
 .box{width:100%;max-width:460px;background:linear-gradient(#2a1680,#0a0433);border:2px solid var(--line);border-radius:18px;padding:20px;text-align:center;
   box-shadow:0 10px 60px rgba(0,0,0,.6)}
@@ -163,7 +163,7 @@ button,input,select,textarea{font-family:inherit}
 .ptimer{font-size:40px;font-weight:800;color:var(--gold);margin:4px 0}
 .box .btn{margin-top:14px}
 
-/* Τέλος */
+/* end + study */
 #end,#study{align-items:center;padding:24px 14px 40px;gap:16px}
 .win{font-size:clamp(34px,7vw,58px);font-weight:800;color:var(--gold);text-shadow:0 0 30px rgba(245,197,66,.4)}
 .endmsg{color:var(--muted);text-align:center;max-width:520px;line-height:1.5}
@@ -200,7 +200,21 @@ select.chip{background:#120748;color:inherit}
 }
 .curprize{display:none;font-weight:700;color:var(--gold2);font-size:13px}
 
-/* ---------- UI 2 ---------- */
+/* splash */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:radial-gradient(ellipse at 50% 40%,#3a1d8f 0%,#120748 55%,#04021a 100%);transition:opacity .5s,visibility .5s}
+#splash img{width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(255,167,38,.45);animation:spin-in .9s cubic-bezier(.2,.8,.2,1) both}
+#splash .sname{font-weight:800;font-size:30px;letter-spacing:6px;color:#fff;animation:fade-up .6s .3s both;
+  background:linear-gradient(180deg,#fff 20%,#ffd08a 60%,#ff9d1a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash .sbar{width:140px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;animation:fade-up .4s .5s both}
+#splash .sbar i{display:block;height:100%;width:40%;background:var(--gold);border-radius:2px;animation:load 1.1s .5s ease-in-out both}
+#splash.out{opacity:0;visibility:hidden}
+@keyframes spin-in{from{transform:scale(.6) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade-up{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.row .hint{display:block;font-size:11px;color:var(--muted)}
+
+/* look & feel */
 .brand{width:150px;height:150px;border-radius:34px;display:grid;place-items:center;position:relative;animation:float 6s ease-in-out infinite}
 .brand::before{content:"";position:absolute;inset:-28px;border-radius:50%;background:radial-gradient(circle,rgba(255,167,38,.35),rgba(120,80,255,.18) 45%,transparent 70%);filter:blur(6px);z-index:-1}
 .brand .brandicon{width:100%;height:100%;border-radius:34px;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 18px 50px rgba(0,0,0,.5)}
@@ -252,7 +266,13 @@ select.chip{background:#120748;color:inherit}
 </head>
 <body>
 
-<!-- ============ ΑΡΧΙΚΗ ============ -->
+<div id="splash" aria-hidden="true">
+  <img src="app-icon.svg" alt="">
+  <div class="sname">WWTBAM</div>
+  <div class="sbar"><i></i></div>
+</div>
+
+<!-- home -->
 <section id="home" class="screen">
   <div class="brand"><img src="icon.svg" alt="" class="brandicon"></div>
   <h1 class="appname">WWTBAM</h1>
@@ -266,6 +286,7 @@ select.chip{background:#120748;color:inherit}
       <button class="mode" data-m="weird">Ιδιαίτερες<small>γενικές γνώσεις</small></button>
     </div>
     <div class="row"><span>Ήχοι</span><button class="switch on" id="swSound" aria-label="Ήχοι"></button></div>
+    <div class="row"><span>Παρουσιαστής<small class="hint">διαβάζει δυνατά τις ερωτήσεις</small></span><button class="switch" id="swHost" aria-label="Παρουσιαστής"></button></div>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
     <div class="stats" id="stats"></div>
@@ -276,7 +297,7 @@ select.chip{background:#120748;color:inherit}
   </footer>
 </section>
 
-<!-- ============ ΠΑΙΧΝΙΔΙ ============ -->
+<!-- game -->
 <section id="game" class="screen hidden">
   <div class="main">
     <div class="topbar">
@@ -316,7 +337,7 @@ select.chip{background:#120748;color:inherit}
   </aside>
 </section>
 
-<!-- ============ ΤΕΛΟΣ ============ -->
+<!-- end -->
 <section id="end" class="screen hidden">
   <div class="brand small"><img src="icon.svg" alt="" class="brandicon"></div>
   <div class="win" id="winAmt"></div>
@@ -332,7 +353,7 @@ select.chip{background:#120748;color:inherit}
   </footer>
 </section>
 
-<!-- ============ ΜΕΛΕΤΗ ============ -->
+<!-- study -->
 <section id="study" class="screen hidden">
   <div class="studybar">
     <div class="chips" id="studyChips">
@@ -351,11 +372,17 @@ select.chip{background:#120748;color:inherit}
   <div class="review" id="studyList"></div>
 </section>
 
-<!-- ============ ΠΑΡΑΘΥΡΑ ============ -->
+<!-- modal -->
 <div class="modal hidden" id="modal"><div class="box" id="modalBox"></div></div>
 
 <script src="questions.js"></script>
-<script>if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<script>
+(function(){ const sp=document.getElementById("splash"), t0=Date.now();
+  const hide=()=>setTimeout(()=>sp.classList.add("out"), Math.max(0, 1500-(Date.now()-t0)));
+  sp.onclick=()=>sp.classList.add("out");
+  if(document.readyState==="complete") hide(); else addEventListener("load", hide);
+})();
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <script>
 (() => {
 "use strict";
@@ -367,15 +394,33 @@ const CAT = {recent:"Επικαιρότητα 2025–26", past:"Επικαιρό
 const MODES = {mix:["recent","past","weird"], news:["recent","past"], recent:["recent"], weird:["weird"]};
 const fmt = n => n.toLocaleString("el-GR") + " €";
 
-QUESTIONS.forEach((q,i) => q.id = i);
+const hash = t => { let h = 2166136261; for(const c of t){ h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h>>>0).toString(36); };
+QUESTIONS.forEach((q,i) => { q.id = i; q.h = hash(q.q); });
 
-// ---------- αποθήκευση (προαιρετική) ----------
+// storage
 const store = {
   get(k,d){ try{ const v = localStorage.getItem("wwtbam_"+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
   set(k,v){ try{ localStorage.setItem("wwtbam_"+k, JSON.stringify(v)); }catch(e){} }
 };
 
-// ---------- ήχοι ----------
+// host voice (browser text-to-speech, Greek voice if the device has one)
+let host = store.get("host", false), voice = null;
+function pickVoice(){
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  const el = vs.filter(v=>/^el/i.test(v.lang));
+  voice = el.find(v=>/male|άνδρ|nikos|stefanos/i.test(v.name)) || el[0] || null;
+}
+if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, rate=1){
+  if(!host || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "el-GR"; if(voice) u.voice = voice; u.rate = rate; u.pitch = .95;
+  speechSynthesis.speak(u);
+}
+function hush(){ if(window.speechSynthesis) speechSynthesis.cancel(); }
+const money = n => n.toLocaleString("el-GR") + " ευρώ";
+
+// sounds
 let sound = store.get("sound", true), actx = null;
 function tone(freqs, dur=.18, type="sine", gap=.12, vol=.12){
   if(!sound) return;
@@ -396,7 +441,7 @@ const sfx = {
   win:()=>tone([523,659,784,1047,1319,1568],.35,"triangle",.13)
 };
 
-// ---------- κατάσταση ----------
+// state
 let mode = store.get("mode","mix"), useTimer = false;
 let G = null, timerId = null;
 
@@ -404,28 +449,33 @@ function rnd(n){ try{ const u=new Uint32Array(1); crypto.getRandomValues(u); ret
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
 const tierOf = lvl => lvl<5?1:lvl<10?2:3;
 
+// Never show the same question twice. Seen questions are stored by a hash of
+// the text so the list survives new questions being added. Try the current
+// level first, then the nearest ones; start over only when all are used up.
 function pickQuestion(lvl){
-  // Κάθε φορά τυχαία ερώτηση του επιπέδου, από όλες τις επιτρεπτές κατηγορίες ισότιμα.
-  // Προτιμώνται όσες δεν έχεις δει ακόμα, ώστε να μην επαναλαμβάνονται σε κάθε προσπάθεια.
-  const L = lvl+1, seen = new Set(store.get("seen",[])), cats = MODES[mode];
-  const tiers = [L]; for(let k=1;k<15;k++){ if(L-k>=1) tiers.push(L-k); if(L+k<=15) tiers.push(L+k); }
-  for(const t of tiers){
-    const cand = QUESTIONS.filter(q=>cats.includes(q.c) && q.d===t && !G.used.has(q.id));
-    if(!cand.length) continue;
-    const fresh = cand.filter(q=>!seen.has(q.id)), pool = fresh.length ? fresh : cand;
-    return pool[rnd(pool.length)];
-  }
-  return null;
+  const L = lvl+1, cats = MODES[mode];
+  const seen = new Set(store.get("seen2",[]));
+  const order = [L]; for(let k=1;k<15;k++){ if(L-k>=1) order.push(L-k); if(L+k<=15) order.push(L+k); }
+  const pick = ok => {
+    for(const t of order){
+      const pool = QUESTIONS.filter(q=>q.d===t && cats.includes(q.c) && !G.used.has(q.id) && ok(q));
+      if(pool.length) return pool[rnd(pool.length)];
+    }
+    return null;
+  };
+  const q = pick(q=>!seen.has(q.h));
+  if(q) return q;
+  // everything seen: forget the questions of these categories and start again
+  store.set("seen2", [...seen].filter(h=>!QUESTIONS.some(x=>x.h===h && cats.includes(x.c))));
+  return pick(()=>true);
 }
 
 function markSeen(id){
-  const s = store.get("seen",[]); if(!s.includes(id)) s.push(id);
-  const pool = QUESTIONS.length; if(s.length > pool*0.85) s.splice(0, s.length - Math.floor(pool*0.5));
-  store.set("seen", s);
+  const h = QUESTIONS[id].h, s = store.get("seen2",[]);
+  if(!s.includes(h)){ s.push(h); store.set("seen2", s); }
 }
 
-// ---------- οθόνες ----------
-// ---------- η οθόνη μένει αναμμένη όσο παίζεις ----------
+// keep the screen on while playing
 let wakeLock = null;
 async function keepAwake(on){
   try{
@@ -439,11 +489,13 @@ document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState==="visible" && !$("#game").classList.contains("hidden")) keepAwake(true);
 });
 
-function show(id){ ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
+function show(id){ if(id!=="game") hush(); ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
 
 function renderHome(){
   document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
   $("#swSound").classList.toggle("on", sound);
+  $("#swHost").classList.toggle("on", host);
+  $("#swHost").parentElement.classList.toggle("hidden", !("speechSynthesis" in window));
   const st = store.get("stats",{games:0,best:0,millions:0});
   const counts = {recent:0,past:0,weird:0}; QUESTIONS.forEach(q=>counts[q.c]++);
   $("#stats").innerHTML = `${QUESTIONS.length} ερωτήσεις: ${counts.recent} πρόσφατης επικαιρότητας, ${counts.past} παλαιότερης, ${counts.weird} ιδιαίτερες.` +
@@ -476,12 +528,15 @@ function nextQuestion(swapping=false){
   $("#confirm").classList.add("hidden"); $("#after").classList.add("hidden");
   $("#btnWalk").disabled=false; $("#btnWalk").style.opacity=G.lvl?1:.4;
   renderLadder(); startTimer(swapping);
+  hush();
+  say(`${swapping ? "Νέα ερώτηση." : `Ερώτηση ${G.lvl+1}, για ${money(PRIZES[G.lvl])}.`} ${q.q}`);
+  G.opts.forEach((o,i)=>say(`${LET[i]}: ${o.t}.`, 1.05));
   const st=$(".stage"); st.classList.remove("enter"); void st.offsetWidth; st.classList.add("enter");
 }
 
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
-// ---------- χρονόμετρο ----------
+// timer (off for now)
 function startTimer(keep){
   clearInterval(timerId);
   const el=$("#timer");
@@ -499,7 +554,7 @@ function drawTimer(){ const el=$("#timer"); $("#timerTxt").textContent=G.timeLef
   el.style.setProperty("--p", (G.timeLeft/G.timeTotal*100)+"%"); el.classList.toggle("low", G.timeLeft<=5); }
 function timeUp(){ G.locked=true; hideConfirm(); reveal(-1); }
 
-// ---------- επιλογή / κλείδωμα ----------
+// answering
 function choose(i){
   if(G.locked || G.removed.has(i)) return;
   if(G.sel===i){ lockIn(); return; }          // δεύτερο πάτημα στην ίδια απάντηση = κλείδωμα
@@ -511,9 +566,10 @@ function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
   if(G.sel<0 || G.locked) return;
   G.locked=true; hideConfirm(); sfx.lock();
+  hush(); say(`Κλειδώνουμε το ${LET[G.sel]}.`);
   document.querySelectorAll(".ans").forEach(b=>b.disabled=true);
   $("#btnWalk").disabled=true;
-  const wait = G.lvl<5 ? 900 : G.lvl<10 ? 1600 : 2600;   // σασπένς
+  const wait = G.lvl<5 ? 900 : G.lvl<10 ? 1600 : 2600;   // a bit of suspense
   setTimeout(()=>reveal(G.sel), wait);
 }
 
@@ -532,10 +588,12 @@ function reveal(sel){
     if(G.lvl===14){ win(); return; }
     res.className="res ok";
     res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
+    hush(); say(SAFE.includes(G.lvl) ? `Σωστά! Εξασφαλίσατε ${money(PRIZES[G.lvl])}!` : `Σωστή απάντηση! ${money(PRIZES[G.lvl])}.`);
     $("#btnNext").textContent="Επόμενη ερώτηση";
     $("#btnNext").onclick=()=>{ G.lvl++; nextQuestion(); };
   }else{
     sfx.bad();
+    hush(); say(`Δυστυχώς όχι. Η σωστή απάντηση ήταν το ${LET[okIdx]}: ${G.opts[okIdx].t}.`);
     if(sel>=0) btns[sel].classList.add("bad");
     res.className="res bad";
     res.textContent = sel<0 ? `Τέλος χρόνου! Η σωστή ήταν η ${LET[okIdx]}.` : `Λάθος… Η σωστή ήταν η ${LET[okIdx]}.`;
@@ -570,7 +628,7 @@ function endGame(how){
   show("end");
 }
 
-// ---------- βοήθειες ----------
+// lifelines
 function useLL(key, id){ if(!G.lifelines[key] || G.locked) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); return true; }
 
 function fifty(){
@@ -583,7 +641,7 @@ function audience(){
   if(!useLL("aud","llAud")) return;
   G.paused=true;
   const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
-  // Το κοινό ξέρει λιγότερα όσο ανεβαίνουν τα ποσά — και μερικές φορές κάνει λάθος.
+  // audience gets less reliable as the money goes up, and is sometimes wrong
   const misled = Math.random() < [0,.08,.2,.35][tier];
   const fav = misled ? live.filter(i=>i!==okIdx)[rnd(live.length-1)] : okIdx;
   const strength = [0,.62,.45,.33][tier] + Math.random()*.15;
@@ -643,12 +701,12 @@ function swap(){
   nextQuestion(true);
 }
 
-// ---------- παράθυρο ----------
+// modal
 function modal(html){ $("#modalBox").innerHTML=html; $("#modal").classList.remove("hidden");
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal); }
 function closeModal(){ $("#modal").classList.add("hidden"); if(G) G.paused=false; }
 
-// ---------- μελέτη ----------
+// study mode
 let studyF="all", revealAll=false;
 function renderStudy(){
   const lv = +$("#studyLevel").value, term = $("#studySearch").value.trim().toLowerCase();
@@ -663,9 +721,10 @@ function renderStudy(){
   $("#btnRevealAll").textContent = revealAll ? "Απόκρυψη απαντήσεων" : "Εμφάνιση απαντήσεων";
 }
 
-// ---------- συμβάντα ----------
+// events
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; store.set("mode",mode); renderHome(); });
 $("#swSound").onclick=()=>{ sound=!sound; store.set("sound",sound); renderHome(); };
+$("#swHost").onclick=()=>{ host=!host; store.set("host",host); renderHome(); if(host) say("Καλησπέρα και καλώς ήρθατε!"); else hush(); };
 $("#btnStart").onclick=startGame;
 $("#btnAgain").onclick=startGame;
 $("#btnHome").onclick=()=>{ renderHome(); show("home"); };

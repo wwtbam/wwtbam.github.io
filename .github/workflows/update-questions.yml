@@ -1,16 +1,15 @@
-name: Ενημέρωση ερωτήσεων
+name: Update questions
 
 on:
   schedule:
-    - cron: "47 4 * * *"   # κάθε μέρα 06:47 ώρα Ελλάδας (χειμώνας)
-  workflow_dispatch: {}     # και χειροκίνητα από την καρτέλα Actions
+    - cron: "47 4 * * *"   # 06:47 Athens (winter time)
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
   group: update-questions
-  cancel-in-progress: false
 
 jobs:
   update:
@@ -21,21 +20,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Νέες ερωτήσεις από το Wikidata (χωρίς AI, χωρίς κλειδί)
+
+      - name: Fetch new questions
         run: python3 src/wikidata_update.py
-      - name: Έλεγχος και χτίσιμο του questions.js
+
+      - name: Build
         run: |
           if ! python3 src/build.py; then
-            echo "Ο έλεγχος απέτυχε — αφαιρείται η σημερινή αυτόματη ενημέρωση"
-            git checkout -- questions.js
+            echo "build failed, dropping today's file"
             rm -f src/wd_$(date -u +%F).txt
+            git checkout -- questions.js
+          fi
+
+      - name: Commit and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add src questions.js
+          if git diff --cached --quiet; then
+            echo "nothing new"
             exit 0
           fi
-      - name: Commit & push
-        run: |
-          git config user.name "wwtbam-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src questions.js
-          if git diff --cached --quiet; then echo "Τίποτα νέο"; exit 0; fi
-          git commit -m "Αυτόματη ενημέρωση ερωτήσεων επικαιρότητας ($(date -u +%F))"
+          added=$(git diff --cached --numstat -- 'src/wd_*.txt' | awk '{s+=$1} END {print s-1}')
+          git -c user.name="wwtbam-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Questions update $(date -u +%F)"
           git push
+          tag="v$(date -u +%Y.%m.%d)"
+          n=1; while git ls-remote --exit-code --tags origin "$tag" >/dev/null; do n=$((n+1)); tag="v$(date -u +%Y.%m.%d).$n"; done
+          gh release create "$tag" --target main --title "$tag" \
+            --notes "$added new questions from recent news. $(python3 src/build.py | cut -d'|' -f1)in total."
