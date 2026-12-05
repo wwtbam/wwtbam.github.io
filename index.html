@@ -106,7 +106,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 
 .confirm,.after{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
   padding:12px 16px;border-radius:14px;background:rgba(14,6,52,.85);border:1px solid #4a3aa8}
-.confirm b{color:var(--gold2)}
+.confirm{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;
+  width:min(560px,calc(100% - 24px));flex-wrap:nowrap;justify-content:space-between;box-shadow:0 10px 40px rgba(0,0,0,.55);
+  border-color:var(--gold);animation:cup .18s ease-out}
+@keyframes cup{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.confirm .ctext{flex:1;font-size:15px;line-height:1.25}
+.confirm .ctext small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.confirm b{color:var(--gold2);font-size:18px}
+.confirm .btn{padding:11px 18px;flex:none}
+.main{padding-bottom:112px!important}
+@media (max-width:600px){.main{padding-bottom:128px!important}.confirm .btn{padding:10px 14px}}
 .btn{padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px}
 .btn.yes{background:var(--gold);color:#1b1300}.btn.no{border:1px solid #5566c0}
 .after{flex-direction:column;text-align:center;gap:8px}
@@ -232,8 +241,9 @@ select.chip{background:#120748;color:inherit}
       <div class="timer hidden" id="timer"><span id="timerTxt">30</span></div>
       <div class="question"><div class="hexwrap"><div class="hex"><div id="qText"></div></div></div></div>
       <div class="answers" id="answers"></div>
-      <div class="confirm hidden" id="confirm"><span>Τελική απάντηση: <b id="confLet"></b>;</span>
-        <button class="btn yes" id="btnYes">Ναι, κλείδωσέ το</button><button class="btn no" id="btnNo">Όχι ακόμα</button></div>
+      <div class="confirm hidden" id="confirm" role="dialog" aria-live="polite">
+        <span class="ctext">Τελική απάντηση <b id="confLet"></b>;<small>ή πάτα ξανά την ίδια απάντηση</small></span>
+        <button class="btn no" id="btnNo">Άκυρο</button><button class="btn yes" id="btnYes">Κλείδωσε</button></div>
       <div class="after hidden" id="after">
         <div class="res" id="resTxt"></div>
         <div class="exp" id="expTxt"></div>
@@ -431,6 +441,7 @@ function timeUp(){ G.locked=true; hideConfirm(); reveal(-1); }
 // ---------- επιλογή / κλείδωμα ----------
 function choose(i){
   if(G.locked || G.removed.has(i)) return;
+  if(G.sel===i){ lockIn(); return; }          // δεύτερο πάτημα στην ίδια απάντηση = κλείδωμα
   G.sel=i;
   document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
   $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
