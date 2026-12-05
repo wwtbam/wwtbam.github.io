@@ -30,6 +30,6 @@
 
 ## Αυτόματη ενημέρωση ερωτήσεων
 
-Κάθε πρωί (06:47 ώρα Ελλάδας) το GitHub Actions τρέχει το `src/auto_update.py`: ψάχνει τα νέα των τελευταίων ημερών μέσω του Claude API, γράφει 15–25 νέες ερωτήσεις επικαιρότητας στο `src/auto_ΗΜΕΡΟΜΗΝΙΑ.txt`, ελέγχει με το `src/build.py` και ανεβάζει το νέο `questions.js`. Αν κάτι αποτύχει, το site μένει όπως ήταν.
+Κάθε πρωί (06:47 ώρα Ελλάδας) το GitHub Actions τρέχει το `src/auto_update.py`: διαβάζει τα RSS ελληνικών και διεθνών ειδησεογραφικών sites (ΕΡΤ, Καθημερινή, Ναυτεμπορική, in.gr, CNN Greece, Sport24, Gazzetta, BBC), δίνει τους τίτλους στο δωρεάν GitHub Models και γράφει 15–25 νέες ερωτήσεις επικαιρότητας στο `src/auto_ΗΜΕΡΟΜΗΝΙΑ.txt`. Τις ελέγχει με το `src/build.py` και ανεβάζει το νέο `questions.js`. Δεν χρειάζεται δικό σου κλειδί API — χρησιμοποιεί το ενσωματωμένο `GITHUB_TOKEN`. Αν κάτι αποτύχει, το site μένει όπως ήταν.
 
-Για να λειτουργήσει: Settings → Secrets and variables → Actions → New repository secret, με όνομα `ANTHROPIC_API_KEY` και τιμή ένα κλειδί από το console.anthropic.com. Χειροκίνητη εκτέλεση: καρτέλα Actions → «Ενημέρωση ερωτήσεων» → Run workflow.
+Χειροκίνητη εκτέλεση: καρτέλα Actions → «Ενημέρωση ερωτήσεων» → Run workflow.

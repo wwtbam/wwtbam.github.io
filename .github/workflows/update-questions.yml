@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: update-questions
@@ -21,9 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Νέες ερωτήσεις από τα νέα της ημέρας
+      - name: Νέες ερωτήσεις από RSS ειδήσεων + GitHub Models
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 src/auto_update.py
       - name: Έλεγχος και χτίσιμο του questions.js
         run: |

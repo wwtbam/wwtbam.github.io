@@ -1,22 +1,44 @@
 #!/usr/bin/env python3
-"""Αυτόματη ενημέρωση ερωτήσεων επικαιρότητας.
-Τρέχει καθημερινά από το GitHub Actions (.github/workflows/update-questions.yml).
-Ζητά από το Claude API (με αναζήτηση στο web) νέες ερωτήσεις για τα πρόσφατα γεγονότα,
-κρατά μόνο όσες περνούν τον έλεγχο του build.py και τις γράφει στο src/auto_ΗΜΕΡΟΜΗΝΙΑ.txt.
-Χρειάζεται το secret ANTHROPIC_API_KEY στο repo."""
-import datetime, glob, json, os, re, sys, unicodedata, urllib.request
+"""Αυτόματη ενημέρωση ερωτήσεων επικαιρότητας — χωρίς δικό σου κλειδί API.
+Τρέχει καθημερινά από το GitHub Actions (.github/workflows/update-questions.yml):
+1. Διαβάζει τα RSS ελληνικών και διεθνών ειδησεογραφικών sites (τελευταίες ημέρες).
+2. Δίνει τους τίτλους στο GitHub Models (δωρεάν, με το GITHUB_TOKEN του workflow)
+   και ζητά ερωτήσεις ΜΟΝΟ από όσα γράφουν οι ειδήσεις.
+3. Κρατά όσες περνούν τον έλεγχο του build.py και τις γράφει στο src/auto_ΗΜΕΡΟΜΗΝΙΑ.txt."""
+import datetime, email.utils, glob, html, json, os, re, sys, unicodedata, urllib.request
+import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODEL = os.environ.get("WWTBAM_MODEL", "claude-sonnet-5-5")
-KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-TODAY = datetime.date.today().isoformat()
-OUT = os.path.join(HERE, f"auto_{TODAY}.txt")
+TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
+MODELS = [m for m in os.environ.get("WWTBAM_MODELS", "openai/gpt-4.1,openai/gpt-4o,openai/gpt-4.1-mini").split(",") if m]
+ENDPOINT = "https://models.github.ai/inference/chat/completions"
+TODAY = datetime.date.today()
+OUT = os.path.join(HERE, f"auto_{TODAY.isoformat()}.txt")
+DAYS = 4
+FEEDS = [
+    ("Ελλάδα", "https://www.ertnews.gr/feed/"),
+    ("Ελλάδα", "https://www.kathimerini.gr/infeeds/rss/nx-rss-feed.xml"),
+    ("Ελλάδα", "https://www.naftemporiki.gr/feed/"),
+    ("Ελλάδα", "https://www.in.gr/feed/"),
+    ("Ελλάδα", "https://www.cnn.gr/?format=feed&type=rss"),
+    ("Αθλητικά", "https://www.sport24.gr/rss"),
+    ("Αθλητικά", "https://www.gazzetta.gr/rss"),
+    ("Κόσμος", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    ("Κόσμος", "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
+    ("Κόσμος", "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"),
+    ("Κόσμος", "https://feeds.bbci.co.uk/sport/rss.xml"),
+]
 
 
 def norm(t):
     t = unicodedata.normalize("NFD", t.lower().replace("−", " minus ").replace("-", " minus "))
     t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
     return re.sub(r"[^\w]+", " ", t).strip()
+
+
+def clean(t):
+    t = html.unescape(re.sub(r"<[^>]+>", " ", t or ""))
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def existing():
@@ -31,50 +53,92 @@ def existing():
     return qs, recent
 
 
-def ask(prompt):
-    body = {
-        "model": MODEL,
-        "max_tokens": 8000,
-        "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 12}],
-        "messages": [{"role": "user", "content": prompt}],
-    }
-    req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
-        data=json.dumps(body).encode(),
-        headers={"x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=600) as r:
-        data = json.load(r)
-    return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+def fetch_news():
+    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=DAYS)
+    items, titles = [], set()
+    for label, url in FEEDS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (WWTBAM quiz updater)"})
+            root = ET.fromstring(urllib.request.urlopen(req, timeout=30).read())
+        except Exception as e:
+            print("RSS απέτυχε:", url, e)
+            continue
+        n = 0
+        for it in root.iter("item"):
+            title = clean(it.findtext("title"))
+            desc = clean(it.findtext("description"))[:300]
+            pub = it.findtext("pubDate")
+            try:
+                if pub and email.utils.parsedate_to_datetime(pub) < cutoff:
+                    continue
+            except Exception:
+                pass
+            if not title or norm(title) in titles:
+                continue
+            titles.add(norm(title))
+            items.append(f"[{label}] {title} — {desc}")
+            n += 1
+            if n >= 25:
+                break
+    return items
+
+
+def ask(model, prompt):
+    body = {"model": model, "temperature": 0.4, "max_tokens": 6000,
+            "messages": [{"role": "system", "content": "Γράφεις ερωτήσεις κουίζ στα ελληνικά με απόλυτη ακρίβεια."},
+                         {"role": "user", "content": prompt}]}
+    req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(), headers={
+        "Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return json.load(r)["choices"][0]["message"]["content"]
 
 
 def main():
-    if not KEY:
-        print("Λείπει το ANTHROPIC_API_KEY — δεν έγινε ενημέρωση.")
+    if not TOKEN:
+        print("Λείπει το GITHUB_TOKEN — δεν έγινε ενημέρωση.")
         return
     if os.path.exists(OUT):
         print("Υπάρχει ήδη ενημέρωση για σήμερα.")
         return
+    news = fetch_news()
+    print(f"{len(news)} ειδήσεις από RSS")
+    if len(news) < 10:
+        print("Πολύ λίγες ειδήσεις — δεν έγινε ενημέρωση.")
+        return
     seen, recent = existing()
-    prompt = f"""Σήμερα είναι {TODAY}. Φτιάχνεις ερωτήσεις για ένα ελληνικό παιχνίδι εξάσκησης στο «Ποιος θέλει να γίνει εκατομμυριούχος» του ΑΝΤ1.
+    prompt = f"""Σήμερα είναι {TODAY.isoformat()}. Φτιάχνεις ερωτήσεις για ελληνικό παιχνίδι εξάσκησης στο «Ποιος θέλει να γίνει εκατομμυριούχος» του ΑΝΤ1.
 
-1. Ψάξε στο web τα σημαντικά νέα των τελευταίων 3–4 ημερών: πρώτα Ελλάδα (πολιτική, κοινωνία, αθλητικά, πολιτισμός, θάνατοι γνωστών προσώπων), μετά κόσμος, επιστήμη, βραβεία, αθλητικά.
-2. Γράψε 15 έως 25 ερωτήσεις πολλαπλής επιλογής στα ελληνικά, στο ύφος της εκπομπής του ΑΝΤ1, χωρίς να αντιγράφεις ερωτήσεις που έχουν πέσει στην εκπομπή.
-3. Μόνο γεγονότα επιβεβαιωμένα από αξιόπιστες πηγές. Αν δεν είσαι σίγουρος για κάτι, μην το βάλεις.
-4. Μοίρασε τη δυσκολία στα επίπεδα 1–15 (1 = πολύ εύκολη, 15 = πολύ δύσκολη).
-5. Μην επαναλάβεις θέματα από αυτές τις υπάρχουσες ερωτήσεις:
-{chr(10).join("- " + q for q in recent[-150:])}
+ΕΙΔΗΣΕΙΣ ΤΩΝ ΤΕΛΕΥΤΑΙΩΝ ΗΜΕΡΩΝ:
+{chr(10).join(news[:200])}
 
-Μορφή απάντησης: ΜΟΝΟ γραμμές μέσα σε <questions> και </questions>, μία ερώτηση ανά γραμμή, ακριβώς 8 πεδία χωρισμένα με |:
+ΟΔΗΓΙΕΣ:
+- Γράψε 15 έως 25 ερωτήσεις πολλαπλής επιλογής στα ελληνικά, στο ύφος της εκπομπής του ΑΝΤ1.
+- Το σωστό στοιχείο κάθε ερώτησης πρέπει να προκύπτει ΡΗΤΑ από τις παραπάνω ειδήσεις. Μην προσθέτεις στοιχεία από μνήμη. Αν κάτι είναι ασαφές, άφησέ το.
+- Προτίμησε σημαντικά γεγονότα που θα θυμάται κάποιος σε μια εβδομάδα: πρόσωπα, τόπους, αποτελέσματα, βραβεία, θανάτους γνωστών προσώπων, ρεκόρ. Όχι εγκλήματα, όχι μικροειδήσεις.
+- Περίπου οι μισές για Ελλάδα. Μοίρασε τη δυσκολία στα επίπεδα 1–15 (1 = πολύ εύκολη, 15 = πολύ δύσκολη).
+- Οι τρεις λάθος απαντήσεις να είναι εύλογες, του ίδιου τύπου με τη σωστή.
+- Γράψε την ημερομηνία/μήνα μέσα στην ερώτηση (π.χ. «τον Δεκέμβριο 2026») ώστε να μένει σωστή και αργότερα.
+- Μην επαναλάβεις θέματα από αυτές τις υπάρχουσες ερωτήσεις:
+{chr(10).join("- " + q for q in recent[-120:])}
+
+ΜΟΡΦΗ: ΜΟΝΟ γραμμές ανάμεσα σε <questions> και </questions>, μία ερώτηση ανά γραμμή, ακριβώς 8 πεδία χωρισμένα με |:
 επίπεδο|r|ερώτηση|ΣΩΣΤΗ απάντηση|λάθος|λάθος|λάθος|σύντομη εξήγηση
-Τέσσερις διαφορετικές, εύλογες απαντήσεις. Η σωστή πάντα στο 4ο πεδίο. Χωρίς | μέσα στα πεδία."""
-    text = ask(prompt)
+Η σωστή πάντα στο 4ο πεδίο. Χωρίς | μέσα στα πεδία."""
+    text = ""
+    for model in MODELS:
+        try:
+            text = ask(model, prompt)
+            print("Μοντέλο:", model)
+            break
+        except Exception as e:
+            print("Μοντέλο απέτυχε:", model, e)
+    if not text:
+        return
     m = re.search(r"<questions>(.*?)</questions>", text, re.S)
-    lines = (m.group(1) if m else text).splitlines()
     good = []
-    for line in lines:
-        p = [x.strip() for x in line.strip().split("|")]
-        if len(p) != 8 or not p[0].isdigit() or not 1 <= int(p[0]) <= 15:
+    for line in (m.group(1) if m else text).splitlines():
+        p = [x.strip() for x in line.strip().strip("`").split("|")]
+        if len(p) != 8 or not p[0].isdigit() or not 1 <= int(p[0]) <= 15 or not p[2]:
             continue
         p[1] = "r"
         ans = p[3:7]
@@ -86,7 +150,7 @@ def main():
         print("Δεν βρέθηκαν έγκυρες νέες ερωτήσεις.")
         return
     with open(OUT, "w", encoding="utf-8") as fh:
-        fh.write(f"# Αυτόματη ενημέρωση {TODAY} ({MODEL})\n" + "\n".join(good) + "\n")
+        fh.write(f"# Αυτόματη ενημέρωση {TODAY.isoformat()} από RSS + GitHub Models\n" + "\n".join(good) + "\n")
     print(f"Προστέθηκαν {len(good)} ερωτήσεις στο {os.path.basename(OUT)}")
 
 
