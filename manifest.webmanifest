@@ -1,0 +1,16 @@
+{
+  "name": "WWTBAM",
+  "short_name": "WWTBAM",
+  "description": "Παιχνίδι εξάσκησης για τον «Ποιος θέλει να γίνει εκατομμυριούχος» με ερωτήσεις επικαιρότητας.",
+  "lang": "el",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#120748",
+  "theme_color": "#120748",
+  "icons": [
+    { "src": "app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

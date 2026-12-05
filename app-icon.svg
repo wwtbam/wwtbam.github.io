@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#6a4be8"/>
+      <stop offset=".5" stop-color="#26117f"/>
+      <stop offset="1" stop-color="#07021f"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe1a0"/>
+      <stop offset=".45" stop-color="#ffa726"/>
+      <stop offset="1" stop-color="#c46a00"/>
+    </linearGradient>
+    <radialGradient id="disc" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#3b25b0"/>
+      <stop offset="1" stop-color="#0b0538"/>
+    </radialGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1460"/><stop offset=".5" stop-color="#05031d"/><stop offset="1" stop-color="#191157"/>
+    </linearGradient>
+    <linearGradient id="sel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc061"/><stop offset=".5" stop-color="#f08a00"/><stop offset="1" stop-color="#ffb74d"/>
+    </linearGradient>
+    <linearGradient id="ok" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#45e06e"/><stop offset=".5" stop-color="#0f9a33"/><stop offset="1" stop-color="#2bc552"/>
+    </linearGradient>
+  </defs>
+  <!-- πλήρες φόντο (maskable): το σήμα μένει μέσα στη ζώνη ασφαλείας -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g fill="#b9a8ff" opacity=".10">
+    <path d="M256 256L236 0h40z"/><path d="M256 256L512 236v40z"/><path d="M256 256L276 512h-40z"/><path d="M256 256L0 276v-40z"/>
+    <path d="M256 256L420 40l28 28z"/><path d="M256 256L472 420l-28 28z"/><path d="M256 256L92 472l-28-28z"/><path d="M256 256L40 92l28-28z"/>
+  </g>
+  <circle cx="256" cy="256" r="178" fill="url(#ring)"/>
+  <circle cx="256" cy="256" r="164" fill="#e8ecff"/>
+  <circle cx="256" cy="256" r="156" fill="url(#disc)"/>
+  <g stroke="#c8d2ff" stroke-width="7" stroke-linejoin="round">
+    <polygon points="170,178 340,178 362,200 340,222 170,222 148,200" fill="url(#pill)"/>
+    <polygon points="170,234 340,234 362,256 340,278 170,278 148,256" fill="url(#sel)"/>
+    <polygon points="170,290 340,290 362,312 340,334 170,334 148,312" fill="url(#ok)"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="30">
+    <text x="172" y="211" fill="#ffa726">Α</text>
+    <text x="172" y="267" fill="#fff">Β</text>
+    <text x="172" y="323" fill="#fff">Γ</text>
+    <text x="294" y="268" fill="#1b0d00" font-size="34">€</text>
+  </g>
+  <path d="M218 200h100M218 312h100" stroke="#c8d2ff" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+  <path d="M218 256h56" stroke="#1b0d00" stroke-width="8" stroke-linecap="round" opacity=".35"/>
+</svg>
