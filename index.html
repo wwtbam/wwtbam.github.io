@@ -212,6 +212,7 @@ select.chip{background:#120748;color:inherit}
 @keyframes spin-in{from{transform:scale(.6) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade-up{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 @keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.voicerow select{flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(160,150,255,.35);background:#160a52;color:inherit;font:inherit;font-size:13px}
 .row .hint{display:block;font-size:11px;color:var(--muted)}
 
 /* look & feel */
@@ -286,7 +287,8 @@ select.chip{background:#120748;color:inherit}
       <button class="mode" data-m="weird">Ιδιαίτερες<small>γενικές γνώσεις</small></button>
     </div>
     <div class="row"><span>Ήχοι</span><button class="switch on" id="swSound" aria-label="Ήχοι"></button></div>
-    <div class="row"><span>Παρουσιαστής<small class="hint">διαβάζει δυνατά τις ερωτήσεις</small></span><button class="switch" id="swHost" aria-label="Παρουσιαστής"></button></div>
+    <div class="row"><span>Παρουσιαστής<small class="hint">διαβάζει τις ερωτήσεις και σχολιάζει</small></span><button class="switch" id="swHost" aria-label="Παρουσιαστής"></button></div>
+    <div class="row voicerow" id="voiceRow"><select id="hostVoice" aria-label="Φωνή"></select><button class="chip" id="btnVoiceTest">▶ Δοκιμή</button></div>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
     <div class="stats" id="stats"></div>
@@ -403,21 +405,53 @@ const store = {
   set(k,v){ try{ localStorage.setItem("wwtbam_"+k, JSON.stringify(v)); }catch(e){} }
 };
 
-// host voice (browser text-to-speech, Greek voice if the device has one)
-let host = store.get("host", false), voice = null;
+// Host voice. Uses the browser's text-to-speech, so quality depends on the device:
+// the "Natural"/"Online"/"Enhanced" Greek voices (Edge, Chrome, iOS) sound far better.
+let host = store.get("host", false), voice = null, talkId = 0;
+function greekVoices(){
+  if(!window.speechSynthesis) return [];
+  const score = v => (/natural|neural|online|enhanced|premium|siri/i.test(v.name)?10:0) + (/google/i.test(v.name)?4:0)
+    + (/nestoras|νέστορας|stefanos|nikos|male|άνδρας/i.test(v.name)?3:0) - (v.localService===false?0:0);
+  return speechSynthesis.getVoices().filter(v=>/^el/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
+}
 function pickVoice(){
-  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  const el = vs.filter(v=>/^el/i.test(v.lang));
-  voice = el.find(v=>/male|άνδρ|nikos|stefanos/i.test(v.name)) || el[0] || null;
+  const vs = greekVoices(), want = store.get("voice", "");
+  voice = vs.find(v=>v.name===want) || vs[0] || null;
+  const sel = document.getElementById("hostVoice");
+  if(sel){
+    sel.innerHTML = vs.length ? vs.map(v=>`<option${voice&&v.name===voice.name?" selected":""}>${v.name.replace(/[<>&]/g,"")}</option>`).join("")
+                              : `<option>Προεπιλεγμένη φωνή</option>`;
+  }
 }
 if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text, rate=1){
-  if(!host || !window.speechSynthesis) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "el-GR"; if(voice) u.voice = voice; u.rate = rate; u.pitch = .95;
-  speechSynthesis.speak(u);
+
+// talk(["text", 600, "more text"]) speaks the parts in order; numbers are pauses in ms.
+// A newer talk() or hush() cancels whatever is still queued.
+function talk(parts, opt={}){
+  if(!host || !window.speechSynthesis) return Promise.resolve();
+  const id = ++talkId; speechSynthesis.cancel();
+  const speak = text => new Promise(res=>{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "el-GR"; if(voice) u.voice = voice;
+    u.rate = opt.rate || .94; u.pitch = opt.pitch || .92;
+    u.onend = u.onerror = res; speechSynthesis.speak(u);
+    setTimeout(res, 400 + text.length * 120);          // some browsers never fire onend
+  });
+  return (async()=>{ for(const p of [].concat(parts)){ if(id!==talkId) return;
+    if(typeof p==="number") await new Promise(r=>setTimeout(r,p)); else await speak(p); } })();
 }
-function hush(){ if(window.speechSynthesis) speechSynthesis.cancel(); }
+function say(text){ return talk([text]); }
+function hush(){ talkId++; if(window.speechSynthesis) speechSynthesis.cancel(); }
+const any = a => a[Math.floor(Math.random()*a.length)];
+function hostIntro(lvl, swapping){
+  const m = money(PRIZES[lvl]);
+  if(swapping) return any(["Πάμε σε καινούργια ερώτηση.", "Αλλάζουμε ερώτηση. Ορίστε η νέα."]);
+  if(lvl===0) return any([`Ξεκινάμε! Πρώτη ερώτηση, για ${m}.`, `Καλή επιτυχία! Η πρώτη ερώτηση, για ${m}.`]);
+  if(lvl===14) return `Φτάσαμε. Η τελευταία ερώτηση, για ${m}. Πάρτε όλο τον χρόνο που χρειάζεστε.`;
+  if(SAFE.includes(lvl)) return `Ερώτηση ${lvl+1}, για ${m}. Αν απαντήσετε σωστά, τα ${m} είναι δικά σας, ό,τι κι αν γίνει.`;
+  if(lvl>=10) return any([`Ερώτηση ${lvl+1}. Παίζουμε για ${m}.`, `Για ${m}, η ερώτηση ${lvl+1}.`]);
+  return any([`Ερώτηση ${lvl+1}, για ${m}.`, `Για ${m}.`, `Πάμε για ${m}.`]);
+}
 const money = n => n.toLocaleString("el-GR") + " ευρώ";
 
 // sounds
@@ -433,12 +467,68 @@ function tone(freqs, dur=.18, type="sine", gap=.12, vol=.12){
     });
   }catch(e){}
 }
+// Original synthesized stingers (Web Audio), loosely in the style of TV quiz shows.
+let bus = null, drone = null;
+function ac(){
+  actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==="suspended") actx.resume();
+  if(!bus){                                    // master + a little echo for space
+    bus = actx.createGain(); bus.gain.value = .9; bus.connect(actx.destination);
+    const d = actx.createDelay(), fb = actx.createGain(), wet = actx.createGain();
+    d.delayTime.value = .19; fb.gain.value = .28; wet.gain.value = .22;
+    bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(actx.destination);
+  }
+  return actx;
+}
+function synth(f, t, dur, {type="sine", vol=.1, attack=.01, to=null, filter=null}={}){
+  const c=ac(), o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+attack); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  let n=o; if(filter){ const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=filter; o.connect(lp); n=lp; }
+  n.connect(g); g.connect(bus); o.start(t); o.stop(t+dur+.05);
+}
+function hit(t, vol=.35){                       // low drum-like thump
+  synth(110, t, .45, {vol, to:38, attack:.005});
+}
+function stopDrone(){
+  if(!drone) return; const {nodes, g} = drone, t = actx.currentTime;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t+.08);
+  nodes.forEach(n=>{ try{ n.stop(t+.1); }catch(e){} }); clearInterval(drone.beat); drone = null;
+}
 const sfx = {
-  ok:()=>tone([523,659,784,1047],.25,"triangle",.11),
-  bad:()=>tone([220,185,147],.35,"sawtooth",.18,.08),
-  lock:()=>tone([392,392],.12,"square",.16,.05),
+  // tension while the answer is locked: dark drone that opens up + a heartbeat that speeds up
+  suspense(ms){
+    if(!sound) return; try{
+    stopDrone(); const c=ac(), t=c.currentTime, g=c.createGain(), lp=c.createBiquadFilter();
+    lp.type="lowpass"; lp.frequency.setValueAtTime(180,t); lp.frequency.exponentialRampToValueAtTime(1400,t+ms/1000);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.13,t+.4);
+    lp.connect(g); g.connect(bus);
+    const nodes = [55, 55.4, 82.4, 110.3].map(f=>{ const o=c.createOscillator(); o.type="sawtooth"; o.frequency.value=f; o.connect(lp); o.start(t); return o; });
+    let step = 0, next = 0;
+    const beat = setInterval(()=>{ if(!drone) return; const now=c.currentTime; if(now<next) return;
+      hit(now, .22); hit(now+.16, .14); step++; next = now + Math.max(.38, .8 - step*.06); }, 40);
+    drone = {nodes, g, beat};
+    }catch(e){}
+  },
+  ok(){ if(!sound) return; try{ stopDrone(); const t=ac().currentTime;
+    hit(t,.3);
+    [523.3,659.3,784,1046.5].forEach((f,i)=>synth(f, t+.02+i*.07, 1.6, {type:"triangle", vol:.12}));
+    [1568,2093,2637].forEach((f,i)=>synth(f, t+.32+i*.05, .9, {vol:.04}));       // shimmer
+    synth(130.8, t, 1.4, {type:"sawtooth", vol:.08, filter:600});
+  }catch(e){} },
+  bad(){ if(!sound) return; try{ stopDrone(); const t=ac().currentTime;
+    hit(t,.45); hit(t+.02,.3);
+    [[233,174.6],[220,164.8],[207.7,155.6]].forEach(([a,b],i)=>{                    // falling, clashing
+      synth(a, t+i*.03, 1.6, {type:"sawtooth", vol:.07, to:a*.8, filter:900});
+      synth(b, t+i*.03, 1.6, {type:"sawtooth", vol:.06, to:b*.8, filter:700}); });
+    synth(55, t, 1.8, {type:"sine", vol:.25, to:41});
+  }catch(e){} },
+  lock(){ if(!sound) return; try{ const t=ac().currentTime; synth(392,t,.18,{type:"square",vol:.05,filter:1800}); synth(587,t+.09,.25,{type:"square",vol:.05,filter:1800}); }catch(e){} },
+  question(lvl){ if(!sound || lvl<5) return; try{ const t=ac().currentTime; hit(t,.18+lvl*.012); synth(lvl>=10?98:110, t, 1.2, {type:"sawtooth", vol:.05, filter:400}); }catch(e){} },
   tick:()=>tone([880],.05,"square",0,.03),
-  win:()=>tone([523,659,784,1047,1319,1568],.35,"triangle",.13)
+  win(){ if(!sound) return; try{ stopDrone(); const t=ac().currentTime; hit(t,.4);
+    [523.3,659.3,784,1046.5,1318.5,1568].forEach((f,i)=>synth(f,t+i*.1,2.2,{type:"triangle",vol:.1}));
+    [261.6,329.6,392].forEach(f=>synth(f,t+.6,2.6,{type:"sawtooth",vol:.05,filter:1200})); }catch(e){} }
 };
 
 // state
@@ -489,13 +579,14 @@ document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState==="visible" && !$("#game").classList.contains("hidden")) keepAwake(true);
 });
 
-function show(id){ if(id!=="game") hush(); ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
+function show(id){ if(id!=="game"){ hush(); stopDrone(); } ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
 
 function renderHome(){
   document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
   $("#swSound").classList.toggle("on", sound);
   $("#swHost").classList.toggle("on", host);
   $("#swHost").parentElement.classList.toggle("hidden", !("speechSynthesis" in window));
+  $("#voiceRow").classList.toggle("hidden", !host || !("speechSynthesis" in window));
   const st = store.get("stats",{games:0,best:0,millions:0});
   const counts = {recent:0,past:0,weird:0}; QUESTIONS.forEach(q=>counts[q.c]++);
   $("#stats").innerHTML = `${QUESTIONS.length} ερωτήσεις: ${counts.recent} πρόσφατης επικαιρότητας, ${counts.past} παλαιότερης, ${counts.weird} ιδιαίτερες.` +
@@ -528,9 +619,8 @@ function nextQuestion(swapping=false){
   $("#confirm").classList.add("hidden"); $("#after").classList.add("hidden");
   $("#btnWalk").disabled=false; $("#btnWalk").style.opacity=G.lvl?1:.4;
   renderLadder(); startTimer(swapping);
-  hush();
-  say(`${swapping ? "Νέα ερώτηση." : `Ερώτηση ${G.lvl+1}, για ${money(PRIZES[G.lvl])}.`} ${q.q}`);
-  G.opts.forEach((o,i)=>say(`${LET[i]}: ${o.t}.`, 1.05));
+  sfx.question(G.lvl);
+  talk([hostIntro(G.lvl, swapping), 500, q.q, 700, ...G.opts.flatMap((o,i)=>[`${LET[i]}. ${o.t}.`, 350])]);
   const st=$(".stage"); st.classList.remove("enter"); void st.offsetWidth; st.classList.add("enter");
 }
 
@@ -561,15 +651,17 @@ function choose(i){
   G.sel=i;
   document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
   $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
+  talk([any([`${LET[i]}. Τελική απάντηση;`, `Λέτε ${LET[i]}. Να το κλειδώσουμε;`, `${LET[i]}, ${G.opts[i].t}. Είστε σίγουρος;`])]);
 }
 function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
   if(G.sel<0 || G.locked) return;
   G.locked=true; hideConfirm(); sfx.lock();
-  hush(); say(`Κλειδώνουμε το ${LET[G.sel]}.`);
+  talk([any(["Κλειδώνουμε.", `Κλειδώνουμε το ${LET[G.sel]}.`]), 400, any(["Η σωστή απάντηση είναι…", "Για να δούμε…", "Και η σωστή απάντηση είναι…"])]);
   document.querySelectorAll(".ans").forEach(b=>b.disabled=true);
   $("#btnWalk").disabled=true;
-  const wait = G.lvl<5 ? 900 : G.lvl<10 ? 1600 : 2600;   // a bit of suspense
+  const wait = G.lvl<5 ? 1400 : G.lvl<10 ? 2600 : 4200;   // longer wait as the money goes up
+  sfx.suspense(wait);
   setTimeout(()=>reveal(G.sel), wait);
 }
 
@@ -588,12 +680,13 @@ function reveal(sel){
     if(G.lvl===14){ win(); return; }
     res.className="res ok";
     res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
-    hush(); say(SAFE.includes(G.lvl) ? `Σωστά! Εξασφαλίσατε ${money(PRIZES[G.lvl])}!` : `Σωστή απάντηση! ${money(PRIZES[G.lvl])}.`);
+    talk([SAFE.includes(G.lvl) ? `Σωστό! Τα ${money(PRIZES[G.lvl])} είναι εξασφαλισμένα!`
+         : any([`Σωστό! Έχετε ${money(PRIZES[G.lvl])}.`, `Πολύ σωστά! ${money(PRIZES[G.lvl])}.`, `Μπράβο! Σωστή απάντηση.`]), {rate:1}]);
     $("#btnNext").textContent="Επόμενη ερώτηση";
     $("#btnNext").onclick=()=>{ G.lvl++; nextQuestion(); };
   }else{
     sfx.bad();
-    hush(); say(`Δυστυχώς όχι. Η σωστή απάντηση ήταν το ${LET[okIdx]}: ${G.opts[okIdx].t}.`);
+    talk(["Δυστυχώς όχι.", 400, `Η σωστή απάντηση ήταν το ${LET[okIdx]}, ${G.opts[okIdx].t}.`]);
     if(sel>=0) btns[sel].classList.add("bad");
     res.className="res bad";
     res.textContent = sel<0 ? `Τέλος χρόνου! Η σωστή ήταν η ${LET[okIdx]}.` : `Λάθος… Η σωστή ήταν η ${LET[okIdx]}.`;
@@ -606,7 +699,7 @@ function reveal(sel){
 function safeAmount(){ let s=0; SAFE.forEach(i=>{ if(G.lvl>i) s=PRIZES[i]; }); return s; }
 
 function win(){
-  sfx.win(); const f=document.createElement("div"); f.className="flash"; document.body.appendChild(f); setTimeout(()=>f.remove(),1700);
+  sfx.win(); talk(["Το κάνατε!", 300, `Κερδίσατε ${money(PRIZES[14])}! Συγχαρητήρια!`], {rate:1, pitch:1}); const f=document.createElement("div"); f.className="flash"; document.body.appendChild(f); setTimeout(()=>f.remove(),1700);
   setTimeout(()=>endGame("million"), 1400);
 }
 
@@ -724,7 +817,9 @@ function renderStudy(){
 // events
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; store.set("mode",mode); renderHome(); });
 $("#swSound").onclick=()=>{ sound=!sound; store.set("sound",sound); renderHome(); };
-$("#swHost").onclick=()=>{ host=!host; store.set("host",host); renderHome(); if(host) say("Καλησπέρα και καλώς ήρθατε!"); else hush(); };
+$("#swHost").onclick=()=>{ host=!host; store.set("host",host); renderHome(); if(host) talk(["Καλησπέρα σας και καλώς ήρθατε!"]); else hush(); };
+$("#hostVoice").onchange=e=>{ store.set("voice", e.target.value); pickVoice(); };
+$("#btnVoiceTest").onclick=()=>{ const was=host; host=true; talk(["Καλησπέρα σας!", 300, "Για 100.000 ευρώ, η τελευταία ερώτηση."]); host=was; };
 $("#btnStart").onclick=startGame;
 $("#btnAgain").onclick=startGame;
 $("#btnHome").onclick=()=>{ renderHome(); show("home"); };
