@@ -231,6 +231,44 @@ html,body,button{touch-action:manipulation}
   .tools .icon-btn{flex:1}
 }
 
+/* TV graphics */
+.tvov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;pointer-events:none;background:rgba(4,2,26,.45);animation:cin .2s ease-out}
+.tvov.out{opacity:0;transition:opacity .35s}
+.tvov.llcard{pointer-events:auto}
+.tvov .band{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;width:min(560px,92vw);padding:16px 40px;
+  background:linear-gradient(180deg,#22137a,#07031f 50%,#1b0f63);border:3px solid #e8ecff;
+  clip-path:polygon(28px 0,calc(100% - 28px) 0,100% 50%,calc(100% - 28px) 100%,28px 100%,0 50%);
+  box-shadow:0 0 50px rgba(140,110,255,.6);animation:bandin .45s cubic-bezier(.2,1.2,.3,1)}
+.tvov::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#e8ecff;box-shadow:0 0 12px rgba(200,210,255,.8);animation:cin .3s}
+.prize::before{background:#fff3c4;box-shadow:0 0 14px rgba(255,190,60,.9)}
+.llcard .badge{width:64px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid #e8ecff;
+  background:radial-gradient(#3a26b0,#120748);font-weight:800;font-size:15px;color:#fff;flex:none}
+.llcard .badge svg{width:24px;height:24px;fill:#fff}
+.llcard .lname{font-size:clamp(18px,5vw,26px);font-weight:800;letter-spacing:1px;color:#fff;text-transform:uppercase}
+.prize .band{flex-direction:column;gap:0;padding:14px 40px;background:linear-gradient(180deg,#ffd27a,#f08a00 50%,#ffb74d);border-color:#fff3c4;box-shadow:0 0 60px rgba(255,160,30,.7)}
+.prize small{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#3b2200}
+.prize b{font-size:clamp(34px,10vw,56px);font-weight:800;color:#1b0d00;font-variant-numeric:tabular-nums;line-height:1.1}
+.prize.safe .band{background:linear-gradient(180deg,#fffbe6,#ffd54f 50%,#fff3c4)}
+@keyframes bandin{from{transform:scaleX(.1);opacity:0}to{transform:none;opacity:1}}
+.tvhead{display:inline-block;padding:6px 26px;margin-bottom:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-size:15px;
+  background:linear-gradient(180deg,#2a1890,#0a0433);border:2px solid #e8ecff;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+.tvpanel{position:relative;padding:14px 14px 8px;border-radius:12px;border:2px solid #9fb0ff;background:linear-gradient(180deg,#0d1a6e,#050838)}
+.tvpanel .grid{position:absolute;inset:14px 14px 38px;background:repeating-linear-gradient(0deg,rgba(160,180,255,.18) 0 1px,transparent 1px 25%)}
+.tvpanel .bars{position:relative;height:200px}
+.tvpanel .bar i{width:70%;max-width:46px;height:0;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#bfe0ff,#3d7bff 60%,#1a3fc0);
+  box-shadow:0 0 12px rgba(100,160,255,.6);transition:height .18s}
+.tvpanel .bar.settle i{transition:height .9s cubic-bezier(.2,1,.3,1);background:linear-gradient(180deg,#fff3c4,#ffa726 60%,#e07800);box-shadow:0 0 14px rgba(255,170,40,.7)}
+.tvpanel .bar span{color:#fff;font-variant-numeric:tabular-nums}
+.tvpanel .blabels{margin-top:6px}
+.tvnote{margin:12px 0 10px;color:var(--gold2);font-weight:700;letter-spacing:.5px}
+.ring{position:relative;width:132px;height:132px;margin:6px auto 4px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .track{stroke:rgba(200,210,255,.18)}
+.ring .left{stroke:var(--gold);stroke-linecap:round;transition:stroke .3s}
+.ring .left.low{stroke:#ff5252}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums}
+
 /* big win */
 #celebrate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(circle at 50% 45%,#7a4a10 0%,#2c0e74 42%,#07021f 78%);animation:cin .5s ease-out}
@@ -592,6 +630,10 @@ const sfx = {
   lock(){ if(!sound) return; try{ const t=ac().currentTime; synth(392,t,.18,{type:"square",vol:.05,filter:1800}); synth(587,t+.09,.25,{type:"square",vol:.05,filter:1800}); }catch(e){} },
   question(lvl){ if(!sound || lvl<5) return; try{ const t=ac().currentTime; hit(t,.18+lvl*.012); synth(lvl>=10?98:110, t, 1.2, {type:"sawtooth", vol:.05, filter:400}); }catch(e){} },
   tick:()=>tone([880],.05,"square",0,.03),
+  blip(){ if(!sound) return; try{ const t=ac().currentTime; synth(660,t,.12,{type:"square",vol:.04,filter:2000}); synth(440,t+.06,.18,{type:"square",vol:.04,filter:1500}); }catch(e){} },
+  lifeline(){ if(!sound) return; try{ const t=ac().currentTime; hit(t,.25);
+    synth(220,t,.6,{type:"sawtooth",vol:.05,to:880,filter:2400}); [784,1046.5,1318.5].forEach((f,i)=>synth(f,t+.25+i*.06,.7,{type:"triangle",vol:.07})); }catch(e){} },
+  reveal(){ if(!sound) return; try{ const t=ac().currentTime; hit(t,.3); [392,523.3,659.3].forEach(f=>synth(f,t,1,{type:"triangle",vol:.07})); }catch(e){} },
   win(){ if(!sound) return; try{ stopDrone(); const c=ac(), t=c.currentTime;
     // drum roll, then a big original fanfare: I - IV - V - I with a cymbal crash
     const noise = (at, dur, vol, hp) => { const n=c.createBufferSource(), buf=c.createBuffer(1, c.sampleRate*dur, c.sampleRate), d=buf.getChannelData(0);
@@ -771,7 +813,8 @@ function reveal(sel){
     if(G.lvl===14){ win(); return; }
     res.className="res ok";
     res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
-    autoNext("Επόμενη ερώτηση", ()=>{ G.lvl++; nextQuestion(); });
+    setTimeout(()=>prizeBand(PRIZES[G.lvl], SAFE.includes(G.lvl)), 500);
+    autoNext("Επόμενη ερώτηση", ()=>{ G.lvl++; nextQuestion(); }, 4200);
   }else{
     sfx.bad();
     if(sel>=0) btns[sel].classList.add("bad");
@@ -855,15 +898,19 @@ function endGame(how){
 // lifelines
 function useLL(key, id){ if(!G.lifelines[key] || G.locked || G.swapMode) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); return true; }
 
-function fifty(){
+async function fifty(){
   if(!useLL("fifty","ll5050")) return;
-  const wrong = G.opts.map((o,i)=>i).filter(i=>!G.opts[i].ok && !G.removed.has(i));
-  shuffle(wrong).slice(0,2).forEach(i=>{ G.removed.add(i); const b=document.querySelectorAll(".ans")[i]; b.classList.add("gone"); b.disabled=true; if(G.sel===i){G.sel=-1;hideConfirm();} });
+  const wrong = shuffle(G.opts.map((o,i)=>i).filter(i=>!G.opts[i].ok && !G.removed.has(i))).slice(0,2);
+  wrong.forEach(i=>G.removed.add(i));
+  await lifelineCard("ll5050","50:50");
+  wrong.forEach((i,k)=>setTimeout(()=>{ const b=document.querySelectorAll(".ans")[i];
+    sfx.blip(); b.classList.add("gone"); b.disabled=true; if(G.sel===i){ G.sel=-1; hideConfirm(); } }, k*450));
 }
 
-function audience(){
+async function audience(){
   if(!useLL("aud","llAud")) return;
   G.paused=true;
+  await lifelineCard("llAud","Βοήθεια κοινού");
   const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
   // audience gets less reliable as the money goes up, and is sometimes wrong
   const misled = Math.random() < [0,.08,.2,.35][tier];
@@ -876,11 +923,19 @@ function audience(){
   if(live.length===2){ const o=live.find(i=>i!==fav); w[o]=1-w[fav]; }
   let pct = [0,1,2,3].map(i=>live.includes(i)?Math.round(w[i]*100):0);
   const diff = 100 - pct.reduce((a,b)=>a+b,0); pct[fav]+=diff;
-  modal(`<h2>Βοήθεια κοινού</h2>
-    <div class="bars">${pct.map((p,i)=>`<div class="bar ${live.includes(i)?"":"off"}"><span>${live.includes(i)?p+"%":""}</span><i data-h="${p}"></i></div>`).join("")}</div>
-    <div class="blabels">${LET.map(l=>`<span>${l}</span>`).join("")}</div>
-    <button class="btn yes" data-close>Εντάξει</button>`);
-  requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll(".bar i").forEach(i=>i.style.height=(i.dataset.h*1.6)+"px"),60));
+  modal(`<div class="tvhead">Βοήθεια κοινού</div>
+    <div class="tvpanel"><div class="grid"></div>
+      <div class="bars">${pct.map((p,i)=>`<div class="bar ${live.includes(i)?"":"off"}"><span>${live.includes(i)?"0%":""}</span><i></i></div>`).join("")}</div>
+      <div class="blabels">${LET.map(l=>`<span>${l}</span>`).join("")}</div></div>
+    <div class="tvnote" id="audNote">Το κοινό ψηφίζει…</div>
+    <button class="btn yes hidden" id="audOk" data-close>Εντάξει</button>`, true);
+  // voting: bars jump around for a few seconds, then settle on the result
+  const bars=[...document.querySelectorAll(".tvpanel .bar")], H=170;
+  const set=(vals)=>bars.forEach((b,i)=>{ if(!live.includes(i)) return; b.querySelector("i").style.height=(vals[i]*H/100)+"px"; b.querySelector("span").textContent=Math.round(vals[i])+"%"; });
+  let n=0; const jit=setInterval(()=>{ if(!document.body.contains(bars[0])){ clearInterval(jit); return; }
+    sfx.tick(); set([0,1,2,3].map(i=>Math.random()*70+5)); if(++n>=14){ clearInterval(jit);
+      bars.forEach(b=>b.classList.add("settle")); set(pct); sfx.reveal();
+      $("#audNote").textContent="Αποτελέσματα ψηφοφορίας"; $("#audOk").classList.remove("hidden"); } }, 200);
 }
 
 const FRIENDS = [
@@ -890,12 +945,13 @@ const FRIENDS = [
   {n:"Ελένη", d:"καθηγήτρια", k:.95},
 ];
 function phone(){
-  if(!G.lifelines.phone || G.locked) return;
+  if(!G.lifelines.phone || G.locked || G.swapMode) return;
   G.paused=true;
-  modal(`<h2>Τηλεφώνημα σε φίλο</h2><p style="color:var(--muted);font-size:14px">Ποιον θα πάρεις τηλέφωνο;</p>
+  modal(`<div class="tvhead">Τηλεφώνημα σε φίλο</div><p style="color:var(--muted);font-size:14px">Ποιον θα πάρεις τηλέφωνο;</p>
     <div class="phone-friends">${FRIENDS.map((f,i)=>`<button data-f="${i}">${f.n}<small>${f.d}</small></button>`).join("")}</div>
     <button class="btn no" data-cancel>Άκυρο</button>`);
-  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ useLL("phone","llPhone"); call(FRIENDS[+b.dataset.f]); });
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{ useLL("phone","llPhone"); closeModal(); G.paused=true;
+    await lifelineCard("llPhone","Τηλεφώνημα σε φίλο"); call(FRIENDS[+b.dataset.f]); });
   $("[data-cancel]").onclick=()=>{ closeModal(); };
 }
 function call(f){
@@ -909,20 +965,47 @@ function call(f){
     mid:[`Χμμ… Νομίζω ότι είναι το ${L}, «${T}». Θα έλεγα 70% σίγουρος/η.`,`Μου θυμίζει το ${L}, «${T}», αλλά μη με κρεμάσεις.`],
     low:[`Ειλικρινά δεν ξέρω… Αν έπρεπε να μαντέψω, ${L}; Μην το παίξεις όμως μόνο για μένα.`,`Ωχ, δύσκολο. Ίσως ${L}, «${T}»… αλλά είναι καθαρή μαντεψιά.`]
   }[conf];
-  let t=30;
-  modal(`<h2>Καλείς: ${f.n}</h2><div class="ptimer" id="pt">30</div>
-    <div class="speech" id="sp">«${f.n}, έχεις 30 δευτερόλεπτα…» <br><i>${esc(G.q.q)}</i></div>
+  // 30 real seconds on a ring clock, like on TV; you can hang up any time
+  const C=2*Math.PI*52;
+  modal(`<div class="tvhead">Καλείς: ${esc(f.n)}</div>
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="left" id="ringArc"
+      stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><b id="pt">30</b></div>
+    <div class="speech" id="sp">«${esc(f.n)}, έχεις 30 δευτερόλεπτα…» <br><i>${esc(G.q.q)}</i></div>
     <button class="btn yes" data-close>Κλείσε τη γραμμή</button>`);
-  const reply = lines[rnd(lines.length)];
-  const pid = setInterval(()=>{ t--; const el=$("#pt"); if(!el){clearInterval(pid);return;} el.textContent=t;
-    if(t===24) $("#sp").textContent = "…" ; if(t===21) $("#sp").textContent = reply;
-    if(t<=0){ clearInterval(pid); el.textContent="Τέλος χρόνου"; } },300);
+  const reply = lines[rnd(lines.length)], t0=Date.now();
+  const pid = setInterval(()=>{ const el=$("#pt"); if(!el){ clearInterval(pid); return; }
+    const left=Math.max(0, 30-(Date.now()-t0)/1000), sec=Math.ceil(left);
+    if(el.textContent!==String(sec)){ el.textContent=sec; if(sec<=10 && sec>0) sfx.tick(); }
+    $("#ringArc").setAttribute("stroke-dashoffset", (C*(1-left/30)).toFixed(1));
+    $("#ringArc").classList.toggle("low", left<=10);
+    const gone=30-left;
+    if(gone>4 && gone<7) $("#sp").textContent="…";
+    if(gone>=7 && $("#sp").dataset.done!=="1"){ $("#sp").textContent=reply; $("#sp").dataset.done="1"; }
+    if(left<=0){ clearInterval(pid); el.textContent="0"; $("#sp").insertAdjacentHTML("beforeend"," <i>(η γραμμή έκλεισε)</i>"); sfx.blip(); }
+  }, 100);
+}
+
+// TV-style graphics: a lifeline "card" in the middle of the screen and a prize band.
+function overlay(cls, html, ms){
+  return new Promise(res=>{
+    const o=document.createElement("div"); o.className="tvov "+cls; o.innerHTML=html; document.body.appendChild(o);
+    setTimeout(()=>{ o.classList.add("out"); setTimeout(()=>{ o.remove(); res(); }, 350); }, ms);
+  });
+}
+function lifelineCard(id, name){
+  sfx.lifeline();
+  const icon = $("#"+id).innerHTML;
+  return overlay("llcard", `<div class="band"><div class="badge">${icon}</div><div class="lname">${name}</div></div>`, 1100);
+}
+function prizeBand(amount, safe){
+  return overlay("prize"+(safe?" safe":""), `<div class="band"><small>${safe?"Εγγυημένο ποσό":"Σωστή απάντηση"}</small><b>${fmt(amount)}</b></div>`, 1900);
 }
 
 // Like on the show: after switching you can still say what you would have
 // answered and see if it was right. It doesn't count either way.
-function swap(){
+async function swap(){
   if(!useLL("swap","llSwap")) return;
+  await lifelineCard("llSwap","Αλλαγή ερώτησης");
   G.sel=-1; hideConfirm(); G.swapMode=true;
   document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel"));
   $("#btnWalk").disabled=true;
@@ -957,7 +1040,7 @@ function autoNext(label, go, ms=3500){
 }
 
 // modal
-function modal(html){ $("#modalBox").innerHTML=html; $("#modal").classList.remove("hidden");
+function modal(html, tv){ $("#modalBox").innerHTML=html; $("#modalBox").classList.toggle("tvbox", true); $("#modal").classList.remove("hidden");
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal); }
 function closeModal(){ $("#modal").classList.add("hidden"); if(G) G.paused=false; }
 
