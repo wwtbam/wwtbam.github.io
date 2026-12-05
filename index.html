@@ -1193,34 +1193,39 @@ $("#btnTV").onclick=()=>{
 const RTC_PREFIX = "wwtbam-tv-";
 const loadScript = src => new Promise((ok, bad)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok();
   const sc=document.createElement("script"); sc.src=src; sc.onload=ok; sc.onerror=bad; document.head.appendChild(sc); });
-const PEERJS = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+const PEERJS = "https://cdn.jsdelivr.net/npm/peerjs@1.4.7/dist/peerjs.min.js";   // 1.4.x still runs on older TV browsers
 const QRLIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 let rtc = {peer:null, conn:null, code:"", obs:null, timer:null};
 
 async function remoteHost(){
   try{ ac(); }catch(e){}                         // unlock sound on the TV with this click
   tvMode=true; store.set("tv",true); applyTV();
-  $("#modalBox").innerHTML=`<div class="tvhead">Σύνδεση χειριστηρίου</div><div class="tvhelp" style="text-align:center">Ετοιμάζω τη σύνδεση…</div>`;
-  try{ await Promise.all([loadScript(PEERJS), loadScript(QRLIB)]); }
-  catch(e){ $("#modalBox .tvhelp").textContent="Δεν φόρτωσε η σύνδεση. Έλεγξε το ίντερνετ."; return; }
   const code=String(10000+rnd(90000)), id=RTC_PREFIX+code;
+  const url=location.origin+location.pathname+"?remote="+code;
+  // show the code straight away; the connection is set up behind it
+  $("#modalBox").innerHTML=`<div class="tvhead">Σύνδεση χειριστηρίου</div>
+    <div class="qr" id="qrBox"></div>
+    <div class="tvhelp" style="text-align:center">Σκάναρε με την κάμερα του κινητού<br>ή γράψε τον κωδικό <b class="code">${code}</b></div>
+    <div class="tvnote" id="rtcStat">Ετοιμάζω τη σύνδεση…</div>
+    <div class="tvrow"><button class="btn no" data-close>Κλείσιμο</button></div>`;
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);
+  const stat=t=>{ const e=$("#rtcStat"); if(e) e.textContent=t; };
+  loadScript(QRLIB).then(()=>{ const q=qrcode(0,"M"); q.addData(url); q.make(); const box=$("#qrBox"); if(box) box.innerHTML=q.createSvgTag({cellSize:6, margin:2, scalable:true}); })
+    .catch(()=>{ const box=$("#qrBox"); if(box) box.remove(); });
+  if(!window.RTCPeerConnection){ stat("Ο browser αυτής της συσκευής δεν υποστηρίζει απευθείας σύνδεση (WebRTC)."); return; }
+  try{ await loadScript(PEERJS); }catch(e){ stat("Δεν φόρτωσε η σύνδεση. Έλεγξε το ίντερνετ."); return; }
+  if(typeof Peer!=="function"){ stat("Ο browser αυτής της συσκευής είναι πολύ παλιός για τη σύνδεση."); return; }
   if(rtc.peer) try{ rtc.peer.destroy(); }catch(e){}
-  rtc.peer=new Peer(id); rtc.code=code;
-  rtc.peer.on("open",()=>{
-    const url=location.origin+location.pathname+"?remote="+encodeURIComponent(code);
-    const qr=qrcode(0,"M"); qr.addData(url); qr.make();
-    $("#modalBox").innerHTML=`<div class="tvhead">Σύνδεση χειριστηρίου</div>
-      <div class="qr">${qr.createSvgTag({cellSize:6, margin:2, scalable:true})}</div>
-      <div class="tvhelp" style="text-align:center">Σκάναρε με την κάμερα του κινητού<br>ή γράψε τον κωδικό <b class="code">${code}</b></div>
-      <div class="tvrow"><button class="btn no" data-close>Κλείσιμο</button></div>`;
-    document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);
-  });
-  rtc.peer.on("error",e=>{ const h=$("#modalBox .tvhelp"); if(h) h.textContent="Πρόβλημα σύνδεσης ("+(e.type||"σφάλμα")+"). Δοκίμασε ξανά."; });
+  try{ rtc.peer=new Peer(id); }catch(e){ stat("Πρόβλημα σύνδεσης: "+e.message); return; }
+  rtc.code=code;
+  const slow=setTimeout(()=>stat("Η σύνδεση αργεί… Έλεγξε ότι η συσκευή έχει ίντερνετ."), 12000);
+  rtc.peer.on("open",()=>{ clearTimeout(slow); stat("Έτοιμο. Περιμένω το κινητό…"); });
+  rtc.peer.on("error",e=>{ clearTimeout(slow); stat("Πρόβλημα σύνδεσης ("+(e.type||"σφάλμα")+"). Δοκίμασε ξανά."); });
   rtc.peer.on("connection",c=>{
     if(rtc.conn) try{ rtc.conn.close(); }catch(e){}
     rtc.conn=c;
     c.on("open",()=>{ closeModal(); toast("Το χειριστήριο συνδέθηκε"); watchScreen(); sendSnap(); });
-    c.on("data",d=>{ if(d && d.click){ const el=document.querySelector(`[data-rid="${d.click}"]`); if(el && !el.disabled) el.click(); } });
+    c.on("data",d=>{ if(d && d.click){ const el=document.querySelector('[data-rid="'+d.click+'"]'); if(el && !el.disabled) el.click(); } });
     c.on("close",()=>toast("Το χειριστήριο αποσυνδέθηκε"));
   });
 }
