@@ -304,6 +304,8 @@ html,body,button{touch-action:manipulation}
 .tvhelp ol{padding-left:20px;margin:6px 0}
 .tvrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 
+#vol{width:150px;accent-color:#ffa726}
+
 /* Chromecast button */
 .castrow{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;border-radius:999px;border:1px solid var(--gold);color:var(--gold2);font-weight:700;cursor:pointer}
 .castrow google-cast-launcher{width:28px;height:28px;--connected-color:#ffa726;--disconnected-color:#ffd08a;display:inline-block}
@@ -481,6 +483,7 @@ button:focus:not(:focus-visible){outline:none}
     </div>
     <div class="row"><span>Ήχοι</span><button class="switch on" id="swSound" aria-label="Ήχοι"></button></div>
     <div class="row"><span>Μουσική</span><button class="switch on" id="swMusic" aria-label="Μουσική"></button></div>
+    <div class="row"><span>Ένταση</span><input type="range" id="vol" min="5" max="100" step="5" aria-label="Ένταση"></div>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
     <div class="castrow hidden" id="castRow"><google-cast-launcher></google-cast-launcher><span>Μετάδοση στην τηλεόραση</span></div>
@@ -608,24 +611,33 @@ let sound = store.get("sound", true), musicOn = store.get("music", true), actx =
 function tone(freqs, dur=.18, type="sine", gap=.12, vol=.12){
   if(!sound) return;
   try{
-    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    ac();
     freqs.forEach((f,i)=>{
       const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*gap;
       o.type=type; o.frequency.value=f; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t+dur);
     });
   }catch(e){}
 }
 // Original synthesized stingers (Web Audio), loosely in the style of TV quiz shows.
 let bus = null, drone = null;
+let master=null;
+function setVolume(v){ if(master) master.gain.value = Math.pow(v/100, 1.6) * .9; }
 function ac(){
   actx = actx || new (window.AudioContext||window.webkitAudioContext)();
   if(actx.state==="suspended") actx.resume();
-  if(!bus){                                    // master + a little echo for space
-    bus = actx.createGain(); bus.gain.value = .9; bus.connect(actx.destination);
-    const d = actx.createDelay(), fb = actx.createGain(), wet = actx.createGain();
-    d.delayTime.value = .19; fb.gain.value = .28; wet.gain.value = .22;
-    bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(actx.destination);
+  if(!bus){
+    // everything goes through: high-pass (no sub-bass, which TV speakers can't take)
+    // -> limiter (never clips, however many sounds overlap) -> volume
+    const c=actx, hp=c.createBiquadFilter(), lim=c.createDynamicsCompressor();
+    hp.type="highpass"; hp.frequency.value=95; hp.Q.value=.7;
+    lim.threshold.value=-20; lim.knee.value=6; lim.ratio.value=12; lim.attack.value=.003; lim.release.value=.25;
+    master=c.createGain(); setVolume(store.get("vol",55));
+    bus=c.createGain(); bus.gain.value=.6;
+    bus.connect(hp); hp.connect(lim); lim.connect(master); master.connect(c.destination);
+    const d=c.createDelay(), fb=c.createGain(), wet=c.createGain();     // a little echo for space
+    d.delayTime.value=.19; fb.gain.value=.25; wet.gain.value=.18;
+    bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(hp);
   }
   return actx;
 }
@@ -637,7 +649,7 @@ function synth(f, t, dur, {type="sine", vol=.1, attack=.01, to=null, filter=null
   n.connect(g); g.connect(bus); o.start(t); o.stop(t+dur+.05);
 }
 function hit(t, vol=.35){                       // low drum-like thump
-  synth(110, t, .45, {vol, to:38, attack:.005});
+  synth(170, t, .35, {vol:vol*.7, to:85, attack:.005});
 }
 // Background music: a slow, original ambient loop (minor chords, soft pulse).
 // It gets a little faster and brighter as the money goes up, and ducks while an answer is locked.
@@ -664,12 +676,12 @@ const music = {
       ch.forEach(f=>[f, f*1.004].forEach(ff=>{ const o=c.createOscillator(), g=c.createGain();
         o.type="triangle"; o.frequency.value=ff; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.035,t+1.5);
         g.gain.linearRampToValueAtTime(0,t+6.6); o.connect(g); g.connect(this.lp); o.start(t); o.stop(t+6.8); }));
-      const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.value=ch[0]/2;
+      const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.value=ch[0];
       g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.08,t+.8); g.gain.linearRampToValueAtTime(0,t+6.4);
       o.connect(g); g.connect(this.out); o.start(t); o.stop(t+6.6);
     }
     if(beat%(fast===2?1:fast===1?2:4)===0){                          // soft low pulse
-      const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.setValueAtTime(70,t); o.frequency.exponentialRampToValueAtTime(45,t+.25);
+      const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(95,t+.25);
       g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(fast?.09:.06,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+.3);
       o.connect(g); g.connect(this.out); o.start(t); o.stop(t+.35);
     }
@@ -702,7 +714,7 @@ const sfx = {
     lp.type="lowpass"; lp.frequency.setValueAtTime(180,t); lp.frequency.exponentialRampToValueAtTime(1400,t+ms/1000);
     g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.13,t+.4);
     lp.connect(g); g.connect(bus);
-    const nodes = [55, 55.4, 82.4, 110.3].map(f=>{ const o=c.createOscillator(); o.type="sawtooth"; o.frequency.value=f; o.connect(lp); o.start(t); return o; });
+    const nodes = [110, 110.6, 164.8, 220.4].map(f=>{ const o=c.createOscillator(); o.type="sawtooth"; o.frequency.value=f; o.connect(lp); o.start(t); return o; });
     let step = 0, next = 0;
     const beat = setInterval(()=>{ if(!drone) return; const now=c.currentTime; if(now<next) return;
       hit(now, .22); hit(now+.16, .14); step++; next = now + Math.max(.38, .8 - step*.06); }, 40);
@@ -720,7 +732,7 @@ const sfx = {
     [[233,174.6],[220,164.8],[207.7,155.6]].forEach(([a,b],i)=>{                    // falling, clashing
       synth(a, t+i*.03, 1.6, {type:"sawtooth", vol:.07, to:a*.8, filter:900});
       synth(b, t+i*.03, 1.6, {type:"sawtooth", vol:.06, to:b*.8, filter:700}); });
-    synth(55, t, 1.8, {type:"sine", vol:.25, to:41});
+    synth(130, t, 1.6, {type:"sine", vol:.15, to:98});
   }catch(e){} },
   lock(){ if(!sound) return; try{ const t=ac().currentTime; synth(392,t,.18,{type:"square",vol:.05,filter:1800}); synth(587,t+.09,.25,{type:"square",vol:.05,filter:1800}); }catch(e){} },
   question(lvl){ if(!sound || lvl<5) return; try{ const t=ac().currentTime; hit(t,.18+lvl*.012); synth(lvl>=10?98:110, t, 1.2, {type:"sawtooth", vol:.05, filter:400}); }catch(e){} },
@@ -1379,6 +1391,9 @@ function drawRemote(st, send){
   // wwtbam.github.io/?host=1 opens straight to the QR code (handy on a TV browser)
   if(/[?&]host=1/.test(location.search)) setTimeout(()=>{ modal(""); remoteHost(); }, 1700); }
 
+$("#vol").value=store.get("vol",55);
+$("#vol").oninput=e=>{ store.set("vol",+e.target.value); try{ ac(); }catch(x){} setVolume(+e.target.value); };
+$("#vol").onchange=()=>sfx.ok();
 $("#swMusic").onclick=()=>{ musicOn=!musicOn; store.set("music",musicOn); renderHome(); if(!musicOn) music.stop(); };
 $("#btnStart").onclick=startGame;
 $("#btnAgain").onclick=startGame;
