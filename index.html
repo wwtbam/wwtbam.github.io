@@ -201,14 +201,7 @@ select.chip{background:#120748;color:inherit}
 .curprize{display:none;font-weight:700;color:var(--gold2);font-size:13px}
 
 /* host remark inside the confirm bar */
-.confirm .htip{position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);display:flex;gap:10px;align-items:center;
-  padding:10px 14px;border-radius:14px;background:#fff;color:#1a1040;font-size:14.5px;font-weight:600;line-height:1.3;
-  box-shadow:0 8px 30px rgba(0,0,0,.45);animation:fade-up .25s ease-out}
-.confirm .htip::after{content:"";position:absolute;left:28px;bottom:-7px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
-.confirm .htip svg{width:22px;height:22px;flex:none;fill:#7a4cff}
 
-.main:has(.htip:not(.hidden)){padding-bottom:180px!important}
-@media (max-width:600px){.main:has(.htip:not(.hidden)){padding-bottom:196px!important}}
 
 .ic{width:1.1em;height:1.1em;fill:currentColor;vertical-align:-.18em;margin-right:6px}
 
@@ -248,6 +241,9 @@ html,body,button{touch-action:manipulation}
 .prize .band{flex-direction:column;gap:0;padding:14px 40px;background:linear-gradient(180deg,#ffd27a,#f08a00 50%,#ffb74d);border-color:#fff3c4;box-shadow:0 0 60px rgba(255,160,30,.7)}
 .prize small{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#3b2200}
 .prize b{font-size:clamp(34px,10vw,56px);font-weight:800;color:#1b0d00;font-variant-numeric:tabular-nums;line-height:1.1}
+.prize.lose .band{background:linear-gradient(180deg,#3a1d8f,#120748 50%,#2a1478);border-color:#e8ecff}
+.prize.lose small{color:#c8d2ff}.prize.lose b{color:#fff}
+.prize.lose::before{background:#e8ecff}
 .prize.safe .band{background:linear-gradient(180deg,#fffbe6,#ffd54f 50%,#fff3c4)}
 @keyframes bandin{from{transform:scaleX(.1);opacity:0}to{transform:none;opacity:1}}
 .tvhead{display:inline-block;padding:6px 26px;margin-bottom:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-size:15px;
@@ -330,6 +326,8 @@ html,body,button{touch-action:manipulation}
 .rwalk{border-color:var(--gold);color:var(--gold2)}
 .rconf{display:grid;gap:8px;text-align:center;font-weight:700;color:var(--gold2)}
 .rres{text-align:center;font-weight:800;font-size:18px;color:#ff8a8a}.rres.ok{color:#6ee07f}
+.rtip{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:#fff;color:#1a1040;font-weight:600;text-align:center}
+.rtip .rbtn{background:#1a1040;color:#fff;border:0;padding:8px 14px}
 .rtitle{text-align:center;font-weight:800;font-size:18px;color:var(--gold2)}
 .rtext{text-align:center;line-height:1.45}
 .rbtns{display:grid;gap:8px}
@@ -348,6 +346,15 @@ html,body,button{touch-action:manipulation}
 
 /* long windows (TV help) scroll on short screens */
 #modalBox{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+
+/* host remark: speech bubble above the question */
+.htip{align-self:center;position:relative;display:flex;gap:10px;align-items:center;max-width:min(560px,94%);margin-bottom:2px;
+  padding:9px 16px;border-radius:16px;background:#fff;color:#1a1040;font-size:14.5px;font-weight:600;line-height:1.3;
+  box-shadow:0 8px 30px rgba(0,0,0,.45);animation:fade-up .25s ease-out}
+.htip::after{content:"";position:absolute;left:50%;margin-left:-8px;bottom:-7px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.htip svg{width:20px;height:20px;flex:none;fill:#7a4cff}
+.tipbtn{flex:none;margin-left:4px;padding:6px 12px;border-radius:999px;background:#1a1040;color:#fff;font-weight:700;font-size:13px}
+.after{display:none!important}
 
 /* big win */
 #celebrate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
@@ -500,10 +507,10 @@ button:focus:not(:focus-visible){outline:none}
       <div class="track" id="track"></div>
       <div class="meta"><span class="tag" id="qCat"></span><span id="qNum"></span></div>
       <div class="timer hidden" id="timer"><span id="timerTxt">30</span></div>
+      <div class="htip hidden" id="hostTip"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg><span></span><button class="tipbtn hidden" id="tipBtn"></button></div>
       <div class="question"><div class="hexwrap"><div class="hex"><div id="qText"></div></div></div></div>
       <div class="answers" id="answers"></div>
       <div class="confirm hidden" id="confirm" role="dialog" aria-live="polite">
-        <div class="htip hidden" id="hostTip"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg><span></span></div>
         <span class="ctext">Τελική απάντηση <b id="confLet"></b>;<small>ή πάτα ξανά την ίδια απάντηση</small></span>
         <button class="btn no" id="btnNo">Άκυρο</button><button class="btn yes" id="btnYes">Κλείδωσε</button></div>
       <div class="after hidden" id="after">
@@ -806,7 +813,7 @@ function startGame(){
 // Fade the old question out before the new one comes in.
 function nextQuestion(swapping=false){
   const st=$(".stage");
-  clearTimeout(autoTimer); $("#btnNext").classList.remove("auto");
+  clearTimeout(autoTimer); autoRun=null; $("#btnNext").classList.remove("auto"); say(null);
   if(!G.q){ showQuestion(swapping); return; }
   st.classList.add("leaving"); $("#after").classList.add("fading");
   setTimeout(()=>{ st.classList.remove("leaving"); $("#after").classList.remove("fading"); showQuestion(swapping); }, 380);
@@ -867,14 +874,19 @@ const HOST_YES = ["Χμμ… λογικό αυτό που σκέφτεσαι.", 
   "Ωραία σκέψη. Εσύ αποφασίζεις όμως.", "Εντάξει… φαίνεται να το ξέρεις."];
 const HOST_NO = ["Είσαι σίγουρος; Μη βιάζεσαι…", "Χμμ… εγώ θα το ξανασκεφτόμουν.", "Υπάρχουν κι άλλες τρεις απαντήσεις, να ξέρεις.",
   "Το πρώτο που σου ήρθε στο μυαλό; Σκέψου το λίγο.", "Πολλοί θα έλεγαν το ίδιο… δεν σημαίνει ότι είναι σωστό."];
+function say(text, btn, onBtn){
+  const tip=$("#hostTip"), b=$("#tipBtn");
+  if(!text){ tip.classList.add("hidden"); return; }
+  tip.querySelector("span").textContent=text;
+  b.classList.toggle("hidden", !btn); if(btn){ b.textContent=btn; b.onclick=onBtn; }
+  tip.classList.remove("hidden"); tip.style.animation="none"; void tip.offsetWidth; tip.style.animation="";
+}
 function hostHint(i){
-  const tip=$("#hostTip");
-  if(!G.hints){ tip.classList.add("hidden"); return; }
+  if(!G.hints){ say(null); return; }
   G.hints--;
   const honest = Math.random() < (G.lvl<5 ? .8 : G.lvl<10 ? .7 : .6), right = G.opts[i].ok;
   const pool = (right === honest) ? HOST_YES : HOST_NO;
-  tip.querySelector("span").textContent = pool[Math.floor(Math.random()*pool.length)];
-  tip.classList.remove("hidden");
+  say(pool[Math.floor(Math.random()*pool.length)]);
 }
 function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
@@ -895,24 +907,19 @@ function reveal(sel){
   const right = sel===okIdx;
   markSeen(G.q.id);
   G.log.push({q:G.q, sel: sel>=0?G.opts[sel].t:null, right, lvl:G.lvl});
-  const after=$("#after"), res=$("#resTxt");
-  $("#expTxt").textContent = G.q.e || "";
+  say(null);
+  // like on TV: no text box, just the colours, then the money on a band
   if(right){
     sfx.ok();
     if(G.lvl===14){ win(); return; }
-    res.className="res ok";
-    res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
     setTimeout(()=>prizeBand(PRIZES[G.lvl], SAFE.includes(G.lvl)), 500);
     autoNext("Επόμενη ερώτηση", ()=>{ G.lvl++; nextQuestion(); }, 4200);
   }else{
     sfx.bad();
     if(sel>=0) btns[sel].classList.add("bad");
-    res.className="res bad";
-    res.textContent = sel<0 ? `Τέλος χρόνου! Η σωστή ήταν η ${LET[okIdx]}.` : `Λάθος… Η σωστή ήταν η ${LET[okIdx]}.`;
-    $("#btnNext").textContent="Δες τα αποτελέσματα";
-    $("#btnNext").onclick=()=>endGame("wrong");
+    setTimeout(()=>overlay("prize lose", `<div class="band"><small>Λάθος απάντηση · κερδίζεις</small><b>${fmt(safeAmount())}</b></div>`, 2200), 1300);
+    autoNext("Αποτελέσματα", ()=>endGame("wrong"), 4600);
   }
-  after.classList.remove("hidden");
 }
 
 function safeAmount(){ let s=0; SAFE.forEach(i=>{ if(G.lvl>i) s=PRIZES[i]; }); return s; }
@@ -1099,11 +1106,7 @@ async function swap(){
   G.sel=-1; hideConfirm(); G.swapMode=true;
   document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel"));
   $("#btnWalk").disabled=true;
-  $("#after").classList.remove("hidden");
-  $("#resTxt").className="res"; $("#resTxt").textContent="Αλλαγή ερώτησης";
-  $("#expTxt").textContent="Τι θα απαντούσες; Διάλεξε για να δεις αν ήταν σωστό. Δεν μετράει στο παιχνίδι.";
-  $("#btnNext").textContent="Παράλειψη";
-  $("#btnNext").onclick=()=>nextQuestion(true);
+  say("Τι θα απαντούσες; Δεν μετράει στο παιχνίδι.", "Παράλειψη", ()=>{ say(null); nextQuestion(true); });
 }
 function swapReveal(i){
   G.swapMode=false; G.locked=true;
@@ -1113,9 +1116,7 @@ function swapReveal(i){
   const right = i===okIdx;
   if(!right) btns[i].classList.add("bad");
   right ? sfx.ok() : sfx.bad();
-  $("#resTxt").className = "res " + (right?"ok":"bad");
-  $("#resTxt").textContent = right ? "Θα ήταν σωστό!" : `Θα ήταν λάθος. Η σωστή ήταν η ${LET[okIdx]}.`;
-  $("#expTxt").textContent = (G.q.e ? G.q.e + " " : "") + "Πάμε στη νέα ερώτηση, για το ίδιο ποσό.";
+  say(right ? "Θα ήταν σωστό! Πάμε στη νέα ερώτηση." : `Θα ήταν λάθος, η σωστή ήταν η ${LET[okIdx]}. Πάμε στη νέα ερώτηση.`);
   autoNext("Νέα ερώτηση", ()=>nextQuestion(true));
 }
 
@@ -1125,9 +1126,12 @@ function autoNext(label, go, ms=3500){
   const b=$("#btnNext"); clearTimeout(autoTimer);
   b.textContent=label; b.classList.remove("auto"); void b.offsetWidth;
   b.style.setProperty("--t", ms+"ms"); b.classList.add("auto");
-  const run=()=>{ clearTimeout(autoTimer); autoTimer=null; b.classList.remove("auto"); go(); };
+  const run=()=>{ if(autoRun!==run) return; autoRun=null; clearTimeout(autoTimer); autoTimer=null; b.classList.remove("auto"); go(); };
   b.onclick=run; autoTimer=setTimeout(run, ms);
+  setTimeout(()=>{ if(autoTimer) autoRun=run; }, 900);   // a tap anywhere skips the wait (not straight away)
 }
+let autoRun=null;
+document.querySelector("#game .main").addEventListener("pointerup", e=>{ if(autoRun && !e.target.closest(".topbar")) autoRun(); });
 
 // modal
 function modal(html, tv){ $("#modalBox").innerHTML=html; $("#modalBox").classList.toggle("tvbox", true); $("#modal").classList.remove("hidden");
@@ -1244,7 +1248,8 @@ function snapshot(){
       c:["gone","sel","ok","bad"].filter(k=>b.classList.contains(k)).join(" "), d:b.disabled}));
     st.ll=["ll5050","llAud","llPhone","llSwap"].map(id=>{ const b=$("#"+id); return {id:rid(b), n:b.parentElement.querySelector("span").textContent, used:b.classList.contains("used")}; });
     if(shown($("#confirm"))) st.confirm={yes:rid($("#btnYes")), no:rid($("#btnNo"))};
-    if(shown($("#after"))) st.after={res:$("#resTxt").textContent, ok:$("#resTxt").classList.contains("ok"), next:rid($("#btnNext")), label:$("#btnNext").textContent};
+    if($("#btnNext").classList.contains("auto")) st.after={next:rid($("#btnNext")), label:$("#btnNext").textContent};
+    if(shown($("#hostTip"))) st.tip={t:$("#hostTip span").textContent, b:shown($("#tipBtn"))?{id:rid($("#tipBtn")), t:$("#tipBtn").textContent}:null};
     st.walk=$("#btnWalk").disabled ? null : rid($("#btnWalk"));
   } else if(scr==="home"){ st.start=rid($("#btnStart")); }
   else if(scr==="end"){ st.title=($("#end h2,#end .win")||{}).textContent||""; st.btns=[...document.querySelectorAll("#end button")].filter(shown).map(b=>({id:rid(b), t:b.innerText.trim()})); }
@@ -1284,10 +1289,10 @@ function drawRemote(st, send){
   else if(st.modal) h=`<div class="rtitle">${esc(st.modal.title)}</div>${st.modal.bars.some(x=>x)?`<div class="rbars">${st.modal.bars.map((x,i)=>`<span><b>${LET[i]}</b>${esc(x)}</span>`).join("")}</div>`:""}
       ${st.modal.text?`<p class="rtext">${esc(st.modal.text)}</p>`:""}<div class="rbtns">${st.modal.btns.map(x=>b(x.id,esc(x.t),"rbtn")).join("")}</div>`;
   else if(st.scr==="game"){
-    h=`<div class="rnum">${esc(st.num)}</div><div class="rq">${esc(st.q)}</div>
+    h=`<div class="rnum">${esc(st.num)}</div>${st.tip?`<div class="rtip">${esc(st.tip.t)}${st.tip.b?b(st.tip.b.id,esc(st.tip.b.t),"rbtn"):""}</div>`:""}<div class="rq">${esc(st.q)}</div>
       <div class="rans">${st.ans.map(a=>b(a.id,`<i>${a.l}</i>${esc(a.t)}`,"ra "+a.c)).join("")}</div>`;
     if(st.confirm) h+=`<div class="rconf">Τελική απάντηση;${b(st.confirm.yes,"Κλείδωσε","rbig")}${b(st.confirm.no,"Άκυρο","rbtn")}</div>`;
-    else if(st.after) h+=`<div class="rres ${st.after.ok?"ok":""}">${esc(st.after.res)}</div>${b(st.after.next,esc(st.after.label),"rbig")}`;
+    else if(st.after) h+=b(st.after.next,esc(st.after.label),"rbig");
     else h+=`<div class="rll">${st.ll.map(l=>b(l.used?null:l.id,esc(l.n),"rbtn")||`<span class="rused">${esc(l.n)}</span>`).join("")}</div>${b(st.walk,"Αποχωρώ","rbtn rwalk")}`;
   }
   else if(st.scr==="home") h=`<p class="rwait">Έτοιμοι;</p>${b(st.start,"Ξεκίνα το παιχνίδι","rbig")}`;
@@ -1333,7 +1338,7 @@ document.addEventListener("keydown",e=>{
   const map={"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3,"α":0,"β":1,"γ":2,"δ":3};
   const k=e.key.toLowerCase();
   if(k in map) choose(map[k]);
-  else if(e.key==="Enter"){ if(!$("#confirm").classList.contains("hidden")) lockIn(); else if(!$("#after").classList.contains("hidden")) $("#btnNext").click(); }
+  else if(e.key==="Enter"){ if(!$("#confirm").classList.contains("hidden")) lockIn(); else if(autoRun) autoRun(); }
   else if(e.key==="Escape") $("#btnNo").click();
 });
 
