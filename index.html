@@ -700,7 +700,7 @@ const sfx = {
   }catch(e){} },
   lock(){ if(!sound) return; try{ const t=ac().currentTime; synth(392,t,.18,{type:"square",vol:.05,filter:1800}); synth(587,t+.09,.25,{type:"square",vol:.05,filter:1800}); }catch(e){} },
   question(lvl){ if(!sound || lvl<5) return; try{ const t=ac().currentTime; hit(t,.18+lvl*.012); synth(lvl>=10?98:110, t, 1.2, {type:"sawtooth", vol:.05, filter:400}); }catch(e){} },
-  tick:()=>tone([880],.05,"square",0,.03),
+  tick:(loud)=>tone([loud?880:660],.05,"square",0,loud?.03:.012),
   blip(){ if(!sound) return; try{ const t=ac().currentTime; synth(660,t,.12,{type:"square",vol:.04,filter:2000}); synth(440,t+.06,.18,{type:"square",vol:.04,filter:1500}); }catch(e){} },
   lifeline(){ if(!sound) return; try{ const t=ac().currentTime; hit(t,.25);
     synth(220,t,.6,{type:"sawtooth",vol:.05,to:880,filter:2400}); [784,1046.5,1318.5].forEach((f,i)=>synth(f,t+.25+i*.06,.7,{type:"triangle",vol:.07})); }catch(e){} },
@@ -833,7 +833,7 @@ function startTimer(keep){
   G.timeTotal = total; el.classList.remove("hidden"); drawTimer();
   timerId = setInterval(()=>{
     if(G.paused || G.locked) return;
-    G.timeLeft--; drawTimer(); if(G.timeLeft<=5 && G.timeLeft>0) sfx.tick();
+    G.timeLeft--; drawTimer(); if(G.timeLeft<=5 && G.timeLeft>0) sfx.tick(true);
     if(G.timeLeft<=0){ clearInterval(timerId); timeUp(); }
   },1000);
 }
@@ -1012,7 +1012,7 @@ async function audience(){
   const bars=[...document.querySelectorAll(".tvpanel .bar")], H=170;
   const set=(vals)=>bars.forEach((b,i)=>{ if(!live.includes(i)) return; b.querySelector("i").style.height=(vals[i]*H/100)+"px"; b.querySelector("span").textContent=Math.round(vals[i])+"%"; });
   let n=0; const jit=setInterval(()=>{ if(!document.body.contains(bars[0])){ clearInterval(jit); return; }
-    sfx.tick(); set([0,1,2,3].map(i=>Math.random()*70+5)); if(++n>=14){ clearInterval(jit);
+    sfx.tick(true); set([0,1,2,3].map(i=>Math.random()*70+5)); if(++n>=14){ clearInterval(jit);
       bars.forEach(b=>b.classList.add("settle")); set(pct); sfx.reveal();
       $("#audNote").textContent="Αποτελέσματα ψηφοφορίας"; $("#audOk").classList.remove("hidden"); } }, 200);
 }
@@ -1044,22 +1044,23 @@ function call(f){
     mid:[`Χμμ… Νομίζω ότι είναι το ${L}, «${T}». Θα έλεγα 70% σίγουρος/η.`,`Μου θυμίζει το ${L}, «${T}», αλλά μη με κρεμάσεις.`],
     low:[`Ειλικρινά δεν ξέρω… Αν έπρεπε να μαντέψω, ${L}; Μην το παίξεις όμως μόνο για μένα.`,`Ωχ, δύσκολο. Ίσως ${L}, «${T}»… αλλά είναι καθαρή μαντεψιά.`]
   }[conf];
-  // 30 real seconds on a ring clock, like on TV; you can hang up any time
+  // 45 real seconds on a ring clock, like on TV; you can hang up any time
+  const CALL=45;
   const C=2*Math.PI*52;
   modal(`<div class="tvhead">Καλείς: ${esc(f.n)}</div>
     <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="left" id="ringArc"
-      stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><b id="pt">30</b></div>
-    <div class="speech" id="sp">«${esc(f.n)}, έχεις 30 δευτερόλεπτα…» <br><i>${esc(G.q.q)}</i></div>
+      stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><b id="pt">${CALL}</b></div>
+    <div class="speech" id="sp">«${esc(f.n)}, έχεις ${CALL} δευτερόλεπτα…» <br><i>${esc(G.q.q)}</i></div>
     <button class="btn yes" data-close>Κλείσε τη γραμμή</button>`);
   const reply = lines[rnd(lines.length)], t0=Date.now();
   const pid = setInterval(()=>{ const el=$("#pt"); if(!el){ clearInterval(pid); return; }
-    const left=Math.max(0, 30-(Date.now()-t0)/1000), sec=Math.ceil(left);
-    if(el.textContent!==String(sec)){ el.textContent=sec; if(sec<=10 && sec>0) sfx.tick(); }
-    $("#ringArc").setAttribute("stroke-dashoffset", (C*(1-left/30)).toFixed(1));
+    const left=Math.max(0, CALL-(Date.now()-t0)/1000), sec=Math.ceil(left);
+    if(el.textContent!==String(sec)){ el.textContent=sec; if(sec>0) sfx.tick(sec<=10); }
+    $("#ringArc").setAttribute("stroke-dashoffset", (C*(1-left/CALL)).toFixed(1));
     $("#ringArc").classList.toggle("low", left<=10);
-    const gone=30-left;
-    if(gone>4 && gone<7) $("#sp").textContent="…";
-    if(gone>=7 && $("#sp").dataset.done!=="1"){ $("#sp").textContent=reply; $("#sp").dataset.done="1"; }
+    const gone=CALL-left;
+    if(gone>6 && gone<12) $("#sp").textContent="…";   // time to read the question out
+    if(gone>=12 && $("#sp").dataset.done!=="1"){ $("#sp").textContent=reply; $("#sp").dataset.done="1"; }
     if(left<=0){ clearInterval(pid); el.textContent="0"; $("#sp").insertAdjacentHTML("beforeend"," <i>(η γραμμή έκλεισε)</i>"); sfx.blip(); }
   }, 100);
 }
