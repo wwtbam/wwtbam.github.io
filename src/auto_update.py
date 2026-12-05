@@ -10,8 +10,24 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
-MODELS = [m for m in os.environ.get("WWTBAM_MODELS", "openai/gpt-4.1,openai/gpt-4o,openai/gpt-4.1-mini").split(",") if m]
-ENDPOINT = "https://models.github.ai/inference/chat/completions"
+REPO_OWNER = os.environ.get("GITHUB_REPOSITORY", "wwtbam/x").split("/")[0]
+# (διεύθυνση, μοντέλο) — δοκιμάζονται με τη σειρά
+TARGETS = [
+    ("https://models.github.ai/inference/chat/completions", "openai/gpt-4.1"),
+    (f"https://models.github.ai/orgs/{REPO_OWNER}/inference/chat/completions", "openai/gpt-4.1"),
+    ("https://models.inference.ai.azure.com/chat/completions", "gpt-4o"),
+    ("https://models.github.ai/inference/chat/completions", "openai/gpt-4o"),
+    ("https://models.github.ai/inference/chat/completions", "openai/gpt-4.1-mini"),
+    ("https://models.inference.ai.azure.com/chat/completions", "gpt-4o-mini"),
+]
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError(f"Ανακατεύθυνση {code} προς {newurl}")
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
 TODAY = datetime.date.today()
 OUT = os.path.join(HERE, f"auto_{TODAY.isoformat()}.txt")
 DAYS = 4
@@ -20,7 +36,6 @@ FEEDS = [
     ("Ελλάδα", "https://www.kathimerini.gr/infeeds/rss/nx-rss-feed.xml"),
     ("Ελλάδα", "https://www.naftemporiki.gr/feed/"),
     ("Ελλάδα", "https://www.in.gr/feed/"),
-    ("Αθλητικά", "https://www.ertnews.gr/category/sports/feed/"),
     ("Αθλητικά", "https://www.gazzetta.gr/rss"),
     ("Κόσμος", "https://feeds.bbci.co.uk/news/world/rss.xml"),
     ("Κόσμος", "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
@@ -82,14 +97,15 @@ def fetch_news():
     return items
 
 
-def ask(model, prompt):
+def ask(endpoint, model, prompt):
     body = {"model": model, "temperature": 0.4, "max_tokens": 3500,
             "messages": [{"role": "system", "content": "Γράφεις ερωτήσεις κουίζ στα ελληνικά με απόλυτη ακρίβεια."},
                          {"role": "user", "content": prompt}]}
-    req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(), headers={
-        "Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json"})
+    req = urllib.request.Request(endpoint, data=json.dumps(body).encode(), headers={
+        "Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json",
+        "X-GitHub-Api-Version": "2022-11-28"}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with OPENER.open(req, timeout=300) as r:
             raw = r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"HTTP {e.code}: {e.read().decode('utf-8','replace')[:400]}")
@@ -116,13 +132,15 @@ def generate(batch, recent, how_many):
 
 ΜΟΡΦΗ: ΜΟΝΟ γραμμές ανάμεσα σε <questions> και </questions>, μία ανά γραμμή, ακριβώς 8 πεδία με |:
 επίπεδο|r|ερώτηση|ΣΩΣΤΗ|λάθος|λάθος|λάθος|σύντομη εξήγηση"""
-    for model in MODELS:
+    global TARGETS
+    for endpoint, model in list(TARGETS):
         try:
-            text = ask(model, prompt)
-            print("Μοντέλο:", model)
+            text = ask(endpoint, model, prompt)
+            print("Μοντέλο:", model, "@", endpoint)
+            TARGETS = [(endpoint, model)] + [t for t in TARGETS if t != (endpoint, model)]
             return text
         except Exception as e:
-            print("Μοντέλο απέτυχε:", model, e)
+            print("Μοντέλο απέτυχε:", model, "@", endpoint, "→", e)
     return ""
 
 
