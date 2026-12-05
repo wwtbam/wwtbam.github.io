@@ -212,8 +212,6 @@ select.chip{background:#120748;color:inherit}
 @keyframes spin-in{from{transform:scale(.6) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade-up{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 @keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-.voicerow select{flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(160,150,255,.35);background:#160a52;color:inherit;font:inherit;font-size:13px}
-.row .hint{display:block;font-size:11px;color:var(--muted)}
 
 /* look & feel */
 .brand{width:150px;height:150px;border-radius:34px;display:grid;place-items:center;position:relative;animation:float 6s ease-in-out infinite}
@@ -287,8 +285,6 @@ select.chip{background:#120748;color:inherit}
       <button class="mode" data-m="weird">Ιδιαίτερες<small>γενικές γνώσεις</small></button>
     </div>
     <div class="row"><span>Ήχοι</span><button class="switch on" id="swSound" aria-label="Ήχοι"></button></div>
-    <div class="row"><span>Παρουσιαστής<small class="hint">διαβάζει τις ερωτήσεις και σχολιάζει</small></span><button class="switch" id="swHost" aria-label="Παρουσιαστής"></button></div>
-    <div class="row voicerow" id="voiceRow"><select id="hostVoice" aria-label="Φωνή"></select><button class="chip" id="btnVoiceTest">▶ Δοκιμή</button></div>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
     <div class="stats" id="stats"></div>
@@ -405,54 +401,6 @@ const store = {
   set(k,v){ try{ localStorage.setItem("wwtbam_"+k, JSON.stringify(v)); }catch(e){} }
 };
 
-// Host voice. Uses the browser's text-to-speech, so quality depends on the device:
-// the "Natural"/"Online"/"Enhanced" Greek voices (Edge, Chrome, iOS) sound far better.
-let host = store.get("host", false), voice = null, talkId = 0;
-function greekVoices(){
-  if(!window.speechSynthesis) return [];
-  const score = v => (/natural|neural|online|enhanced|premium|siri/i.test(v.name)?10:0) + (/google/i.test(v.name)?4:0)
-    + (/nestoras|νέστορας|stefanos|nikos|male|άνδρας/i.test(v.name)?3:0) - (v.localService===false?0:0);
-  return speechSynthesis.getVoices().filter(v=>/^el/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
-}
-function pickVoice(){
-  const vs = greekVoices(), want = store.get("voice", "");
-  voice = vs.find(v=>v.name===want) || vs[0] || null;
-  const sel = document.getElementById("hostVoice");
-  if(sel){
-    sel.innerHTML = vs.length ? vs.map(v=>`<option${voice&&v.name===voice.name?" selected":""}>${v.name.replace(/[<>&]/g,"")}</option>`).join("")
-                              : `<option>Προεπιλεγμένη φωνή</option>`;
-  }
-}
-if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-
-// talk(["text", 600, "more text"]) speaks the parts in order; numbers are pauses in ms.
-// A newer talk() or hush() cancels whatever is still queued.
-function talk(parts, opt={}){
-  if(!host || !window.speechSynthesis) return Promise.resolve();
-  const id = ++talkId; speechSynthesis.cancel();
-  const speak = text => new Promise(res=>{
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "el-GR"; if(voice) u.voice = voice;
-    u.rate = opt.rate || .94; u.pitch = opt.pitch || .92;
-    u.onend = u.onerror = res; speechSynthesis.speak(u);
-    setTimeout(res, 400 + text.length * 120);          // some browsers never fire onend
-  });
-  return (async()=>{ for(const p of [].concat(parts)){ if(id!==talkId) return;
-    if(typeof p==="number") await new Promise(r=>setTimeout(r,p)); else await speak(p); } })();
-}
-function say(text){ return talk([text]); }
-function hush(){ talkId++; if(window.speechSynthesis) speechSynthesis.cancel(); }
-const any = a => a[Math.floor(Math.random()*a.length)];
-function hostIntro(lvl, swapping){
-  const m = money(PRIZES[lvl]);
-  if(swapping) return any(["Πάμε σε καινούργια ερώτηση.", "Αλλάζουμε ερώτηση. Ορίστε η νέα."]);
-  if(lvl===0) return any([`Ξεκινάμε! Πρώτη ερώτηση, για ${m}.`, `Καλή επιτυχία! Η πρώτη ερώτηση, για ${m}.`]);
-  if(lvl===14) return `Φτάσαμε. Η τελευταία ερώτηση, για ${m}. Πάρτε όλο τον χρόνο που χρειάζεστε.`;
-  if(SAFE.includes(lvl)) return `Ερώτηση ${lvl+1}, για ${m}. Αν απαντήσετε σωστά, τα ${m} είναι δικά σας, ό,τι κι αν γίνει.`;
-  if(lvl>=10) return any([`Ερώτηση ${lvl+1}. Παίζουμε για ${m}.`, `Για ${m}, η ερώτηση ${lvl+1}.`]);
-  return any([`Ερώτηση ${lvl+1}, για ${m}.`, `Για ${m}.`, `Πάμε για ${m}.`]);
-}
-const money = n => n.toLocaleString("el-GR") + " ευρώ";
 
 // sounds
 let sound = store.get("sound", true), actx = null;
@@ -579,14 +527,11 @@ document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState==="visible" && !$("#game").classList.contains("hidden")) keepAwake(true);
 });
 
-function show(id){ if(id!=="game"){ hush(); stopDrone(); } ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
+function show(id){ if(id!=="game") stopDrone(); ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
 
 function renderHome(){
   document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
   $("#swSound").classList.toggle("on", sound);
-  $("#swHost").classList.toggle("on", host);
-  $("#swHost").parentElement.classList.toggle("hidden", !("speechSynthesis" in window));
-  $("#voiceRow").classList.toggle("hidden", !host || !("speechSynthesis" in window));
   const st = store.get("stats",{games:0,best:0,millions:0});
   const counts = {recent:0,past:0,weird:0}; QUESTIONS.forEach(q=>counts[q.c]++);
   $("#stats").innerHTML = `${QUESTIONS.length} ερωτήσεις: ${counts.recent} πρόσφατης επικαιρότητας, ${counts.past} παλαιότερης, ${counts.weird} ιδιαίτερες.` +
@@ -619,12 +564,7 @@ function nextQuestion(swapping=false){
   $("#confirm").classList.add("hidden"); $("#after").classList.add("hidden");
   $("#btnWalk").disabled=false; $("#btnWalk").style.opacity=G.lvl?1:.4;
   renderLadder(); startTimer(swapping);
-  sfx.question(G.lvl);
-  talk([hostIntro(G.lvl, swapping), 500, q.q, 700, ...G.opts.flatMap((o,i)=>[`${LET[i]}. ${o.t}.`, 350])]);
-  const st=$(".stage"); st.classList.remove("enter"); void st.offsetWidth; st.classList.add("enter");
-}
-
-function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  sfx.question(G.lvl); }
 
 // timer (off for now)
 function startTimer(keep){
@@ -651,13 +591,13 @@ function choose(i){
   G.sel=i;
   document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
   $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
-  talk([any([`${LET[i]}. Τελική απάντηση;`, `Λέτε ${LET[i]}. Να το κλειδώσουμε;`, `${LET[i]}, ${G.opts[i].t}. Είστε σίγουρος;`])]);
+ 
 }
 function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
   if(G.sel<0 || G.locked) return;
   G.locked=true; hideConfirm(); sfx.lock();
-  talk([any(["Κλειδώνουμε.", `Κλειδώνουμε το ${LET[G.sel]}.`]), 400, any(["Η σωστή απάντηση είναι…", "Για να δούμε…", "Και η σωστή απάντηση είναι…"])]);
+ 
   document.querySelectorAll(".ans").forEach(b=>b.disabled=true);
   $("#btnWalk").disabled=true;
   const wait = G.lvl<5 ? 1400 : G.lvl<10 ? 2600 : 4200;   // longer wait as the money goes up
@@ -680,13 +620,12 @@ function reveal(sel){
     if(G.lvl===14){ win(); return; }
     res.className="res ok";
     res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
-    talk([SAFE.includes(G.lvl) ? `Σωστό! Τα ${money(PRIZES[G.lvl])} είναι εξασφαλισμένα!`
-         : any([`Σωστό! Έχετε ${money(PRIZES[G.lvl])}.`, `Πολύ σωστά! ${money(PRIZES[G.lvl])}.`, `Μπράβο! Σωστή απάντηση.`]), {rate:1}]);
+   
     $("#btnNext").textContent="Επόμενη ερώτηση";
     $("#btnNext").onclick=()=>{ G.lvl++; nextQuestion(); };
   }else{
     sfx.bad();
-    talk(["Δυστυχώς όχι.", 400, `Η σωστή απάντηση ήταν το ${LET[okIdx]}, ${G.opts[okIdx].t}.`]);
+   
     if(sel>=0) btns[sel].classList.add("bad");
     res.className="res bad";
     res.textContent = sel<0 ? `Τέλος χρόνου! Η σωστή ήταν η ${LET[okIdx]}.` : `Λάθος… Η σωστή ήταν η ${LET[okIdx]}.`;
@@ -699,7 +638,7 @@ function reveal(sel){
 function safeAmount(){ let s=0; SAFE.forEach(i=>{ if(G.lvl>i) s=PRIZES[i]; }); return s; }
 
 function win(){
-  sfx.win(); talk(["Το κάνατε!", 300, `Κερδίσατε ${money(PRIZES[14])}! Συγχαρητήρια!`], {rate:1, pitch:1}); const f=document.createElement("div"); f.className="flash"; document.body.appendChild(f); setTimeout(()=>f.remove(),1700);
+  sfx.win(); const f=document.createElement("div"); f.className="flash"; document.body.appendChild(f); setTimeout(()=>f.remove(),1700);
   setTimeout(()=>endGame("million"), 1400);
 }
 
@@ -817,9 +756,6 @@ function renderStudy(){
 // events
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; store.set("mode",mode); renderHome(); });
 $("#swSound").onclick=()=>{ sound=!sound; store.set("sound",sound); renderHome(); };
-$("#swHost").onclick=()=>{ host=!host; store.set("host",host); renderHome(); if(host) talk(["Καλησπέρα σας και καλώς ήρθατε!"]); else hush(); };
-$("#hostVoice").onchange=e=>{ store.set("voice", e.target.value); pickVoice(); };
-$("#btnVoiceTest").onclick=()=>{ const was=host; host=true; talk(["Καλησπέρα σας!", 300, "Για 100.000 ευρώ, η τελευταία ερώτηση."]); host=was; };
 $("#btnStart").onclick=startGame;
 $("#btnAgain").onclick=startGame;
 $("#btnHome").onclick=()=>{ renderHome(); show("home"); };

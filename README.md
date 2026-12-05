@@ -8,7 +8,6 @@ Play: https://wwtbam.github.io
 - Lifelines: 50:50, ask the audience, phone a friend, switch the question
 - ~1.700 questions, levels 1–15: news (2015–2026) and general knowledge
 - A question is never repeated on the same device
-- Optional host voice that reads the questions out (uses the device's Greek text-to-speech voice)
 - Study mode with every question, search and filters
 - Installable on the phone (Add to Home Screen), works offline, keeps the screen on while playing
 
