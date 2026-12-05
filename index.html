@@ -304,6 +304,12 @@ html,body,button{touch-action:manipulation}
 .tvhelp ol{padding-left:20px;margin:6px 0}
 .tvrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 
+/* Chromecast button */
+.castrow{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;border-radius:999px;border:1px solid var(--gold);color:var(--gold2);font-weight:700;cursor:pointer}
+.castrow google-cast-launcher{width:28px;height:28px;--connected-color:#ffa726;--disconnected-color:#ffd08a;display:inline-block}
+.rstop{padding:6px 12px;font-size:12.5px}
+body.castrx #home .card,body.castrx .credits{display:none}
+
 /* remote (phone side) */
 #remote{position:fixed;inset:0;z-index:200;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px 24px;
   background:radial-gradient(ellipse at 50% 0,#3a1d8f,#120748 55%,#04021a);display:flex;flex-direction:column;gap:12px}
@@ -477,6 +483,7 @@ button:focus:not(:focus-visible){outline:none}
     <div class="row"><span>Μουσική</span><button class="switch on" id="swMusic" aria-label="Μουσική"></button></div>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
+    <div class="castrow hidden" id="castRow"><google-cast-launcher></google-cast-launcher><span>Μετάδοση στην τηλεόραση</span></div>
     <button class="ghost" id="btnTV"><svg class="ic" viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18z"/></svg>Παίξε στην τηλεόραση</button>
     <div class="stats" id="stats"></div>
   </div>
@@ -1260,19 +1267,81 @@ function snapshot(){
   else if(scr==="end"){ st.title=($("#end h2,#end .win")||{}).textContent||""; st.btns=[...document.querySelectorAll("#end button")].filter(shown).map(b=>({id:rid(b), t:b.innerText.trim()})); }
   return st;
 }
-function sendSnap(){ if(rtc.conn && rtc.conn.open) try{ rtc.conn.send(snapshot()); }catch(e){} }
+function sendSnap(){
+  const st=snapshot();
+  if(rtc.conn && rtc.conn.open) try{ rtc.conn.send(st); }catch(e){}
+  if(castRx) try{ castRx.sendCustomMessage(CAST_NS, undefined, st); }catch(e){}
+}
 function watchScreen(){
   if(rtc.obs) return;
   rtc.obs=new MutationObserver(()=>{ clearTimeout(rtc.timer); rtc.timer=setTimeout(sendSnap,120); });
   rtc.obs.observe(document.body,{subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["class","disabled"]});
 }
 
-// the phone side
+// ---------------------------------------------------------------------------
+// Chromecast (Google Cast): the phone casts the game to the TV like YouTube does.
+// The TV loads this page as a Cast receiver (?cast=1) and runs the game; the phone
+// becomes the remote, using the same picture/click messages as above.
+// CAST_APP_ID comes from the Google Cast SDK Developer Console (custom receiver
+// with URL https://wwtbam.github.io/?cast=1). Leave it empty to hide the button.
+const CAST_APP_ID = "";
+const CAST_NS = "urn:x-cast:io.github.wwtbam";
+let castRx = null;
+
+// TV side
+if(/[?&]cast=1/.test(location.search)){
+  tvMode=true; applyTV(); document.body.classList.add("castrx");
+  loadScript("https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js").then(()=>{
+    const ctx=cast.framework.CastReceiverContext.getInstance();
+    ctx.addCustomMessageListener(CAST_NS, ev=>{
+      const d=ev.data||{};
+      if(d.hello) sendSnap();
+      if(d.click){ const el=document.querySelector('[data-rid="'+d.click+'"]'); if(el && !el.disabled) el.click(); }
+    });
+    ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, ()=>setTimeout(sendSnap, 300));
+    const opts=new cast.framework.CastReceiverOptions(); opts.disableIdleTimeout=true; opts.maxInactivity=3600;
+    opts.customNamespaces={[CAST_NS]: cast.framework.system.MessageType.JSON};
+    ctx.start(opts); castRx=ctx; watchScreen();
+  }).catch(()=>{});
+}
+
+// phone side
+function castInit(){
+  if(!CAST_APP_ID || /[?&]cast=1/.test(location.search)) return;
+  window.__onGCastApiAvailable = ok=>{
+    if(!ok || !window.cast || !cast.framework) return;
+    const cc=cast.framework.CastContext.getInstance();
+    cc.setOptions({receiverApplicationId:CAST_APP_ID, autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+    $("#castRow").classList.remove("hidden");
+    $("#castRow").onclick=e=>{ if(e.target.tagName!=="GOOGLE-CAST-LAUNCHER") cc.requestSession().catch(()=>{}); };
+    let ui=null;
+    cc.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, ev=>{
+      const S=cast.framework.SessionState;
+      if(ev.sessionState===S.SESSION_STARTED || ev.sessionState===S.SESSION_RESUMED){
+        const ses=cc.getCurrentSession(), send=x=>ses.sendMessage(CAST_NS, x).catch(()=>{});
+        ui=openRemoteUI("Στην τηλεόραση", ()=>cc.endCurrentSession(true));
+        ses.addMessageListener(CAST_NS, (ns,msg)=>{ try{ drawRemote(typeof msg==="string"?JSON.parse(msg):msg, send); }catch(e){} });
+        send({hello:1});
+      }
+      if(ev.sessionState===S.SESSION_ENDED && ui){ ui.remove(); ui=null; keepAwake(false); }
+    });
+  };
+  loadScript("https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1").catch(()=>{});
+}
+function openRemoteUI(status, onStop){
+  const ui=document.createElement("div"); ui.id="remote"; document.body.appendChild(ui);
+  ui.innerHTML=`<div class="rhead"><b>WWTBAM</b><span id="rstat">${status}</span>${onStop?`<button class="rbtn rstop" id="rstop">Τέλος μετάδοσης</button>`:""}</div>
+    <div id="rbody"><p class="rwait">Συνδέομαι με την τηλεόραση…</p></div>`;
+  if(onStop) $("#rstop").onclick=onStop;
+  keepAwake(true);
+  return ui;
+}
+castInit();
+
+// the phone side (PeerJS)
 async function remoteClient(code){
   const id=RTC_PREFIX+code;
-  const ui=document.createElement("div"); ui.id="remote"; document.body.appendChild(ui);
-  ui.innerHTML=`<div class="rhead"><b>WWTBAM</b><span id="rstat">Σύνδεση…</span></div><div id="rbody"><p class="rwait">Συνδέομαι με την τηλεόραση…</p></div>`;
-  keepAwake(true);
+  const ui=openRemoteUI("Σύνδεση…");
   try{ await loadScript(PEERJS); }catch(e){ $("#rbody").innerHTML=`<p class="rwait">Δεν φόρτωσε η σύνδεση. Έλεγξε το ίντερνετ.</p>`; return; }
   const peer=new Peer(), send=x=>{ try{ conn.send(x); }catch(e){} };
   let conn=null;

@@ -10,6 +10,7 @@ Play: https://wwtbam.github.io
 - A question is never repeated on the same device
 - Study mode with every question, search and filters
 - Installable on the phone (Add to Home Screen), works offline, keeps the screen on while playing
+- Chromecast: with a Cast receiver App ID set in `CAST_APP_ID` (index.html), a cast button appears on the home screen. The TV loads `?cast=1` as a custom Cast receiver and runs the game; the phone becomes the remote. Register the receiver (URL `https://wwtbam.github.io/?cast=1`) in the Google Cast SDK Developer Console.
 - TV mode for parties: open https://wwtbam.github.io/?host=1 on the TV browser (e.g. Samsung Tizen), scan the QR code with a phone and use the phone as the remote. The two devices talk directly over WebRTC (PeerJS); no server of our own
 
 ## Questions
