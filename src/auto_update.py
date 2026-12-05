@@ -20,8 +20,7 @@ FEEDS = [
     ("Ελλάδα", "https://www.kathimerini.gr/infeeds/rss/nx-rss-feed.xml"),
     ("Ελλάδα", "https://www.naftemporiki.gr/feed/"),
     ("Ελλάδα", "https://www.in.gr/feed/"),
-    ("Ελλάδα", "https://www.cnn.gr/?format=feed&type=rss"),
-    ("Αθλητικά", "https://www.sport24.gr/rss"),
+    ("Αθλητικά", "https://www.ertnews.gr/category/sports/feed/"),
     ("Αθλητικά", "https://www.gazzetta.gr/rss"),
     ("Κόσμος", "https://feeds.bbci.co.uk/news/world/rss.xml"),
     ("Κόσμος", "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
@@ -66,7 +65,7 @@ def fetch_news():
         n = 0
         for it in root.iter("item"):
             title = clean(it.findtext("title"))
-            desc = clean(it.findtext("description"))[:300]
+            desc = clean(it.findtext("description"))[:110]
             pub = it.findtext("pubDate")
             try:
                 if pub and email.utils.parsedate_to_datetime(pub) < cutoff:
@@ -78,19 +77,53 @@ def fetch_news():
             titles.add(norm(title))
             items.append(f"[{label}] {title} — {desc}")
             n += 1
-            if n >= 25:
+            if n >= 15:
                 break
     return items
 
 
 def ask(model, prompt):
-    body = {"model": model, "temperature": 0.4, "max_tokens": 6000,
+    body = {"model": model, "temperature": 0.4, "max_tokens": 3500,
             "messages": [{"role": "system", "content": "Γράφεις ερωτήσεις κουίζ στα ελληνικά με απόλυτη ακρίβεια."},
                          {"role": "user", "content": prompt}]}
     req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(), headers={
         "Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return json.load(r)["choices"][0]["message"]["content"]
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            raw = r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"HTTP {e.code}: {e.read().decode('utf-8','replace')[:400]}")
+    try:
+        return json.loads(raw)["choices"][0]["message"]["content"]
+    except Exception:
+        raise RuntimeError(f"Μη αναμενόμενη απάντηση: {raw[:400]!r}")
+
+
+def generate(batch, recent, how_many):
+    prompt = f"""Σήμερα είναι {TODAY.isoformat()}. Φτιάχνεις ερωτήσεις για ελληνικό παιχνίδι εξάσκησης στο «Ποιος θέλει να γίνει εκατομμυριούχος» του ΑΝΤ1.
+
+ΕΙΔΗΣΕΙΣ:
+{chr(10).join(batch)}
+
+ΟΔΗΓΙΕΣ:
+- Γράψε {how_many} ερωτήσεις πολλαπλής επιλογής στα ελληνικά, στο ύφος της εκπομπής.
+- Το σωστό στοιχείο πρέπει να προκύπτει ΡΗΤΑ από τις ειδήσεις. Όχι στοιχεία από μνήμη. Αν κάτι είναι ασαφές, άφησέ το.
+- Σημαντικά γεγονότα: πρόσωπα, τόπους, αποτελέσματα, βραβεία, θανάτους γνωστών προσώπων, ρεκόρ. Όχι εγκλήματα, όχι μικροειδήσεις.
+- Δυσκολία σε όλο το εύρος 1–15 (1 = πολύ εύκολη, 15 = πολύ δύσκολη).
+- Τρεις εύλογες λάθος απαντήσεις, ίδιου τύπου με τη σωστή.
+- Βάλε τον μήνα και το έτος μέσα στην ερώτηση (π.χ. «τον Δεκέμβριο 2026»).
+- Μην επαναλάβεις αυτά τα θέματα: {" / ".join(recent[-25:])}
+
+ΜΟΡΦΗ: ΜΟΝΟ γραμμές ανάμεσα σε <questions> και </questions>, μία ανά γραμμή, ακριβώς 8 πεδία με |:
+επίπεδο|r|ερώτηση|ΣΩΣΤΗ|λάθος|λάθος|λάθος|σύντομη εξήγηση"""
+    for model in MODELS:
+        try:
+            text = ask(model, prompt)
+            print("Μοντέλο:", model)
+            return text
+        except Exception as e:
+            print("Μοντέλο απέτυχε:", model, e)
+    return ""
 
 
 def main():
@@ -106,37 +139,18 @@ def main():
         print("Πολύ λίγες ειδήσεις — δεν έγινε ενημέρωση.")
         return
     seen, recent = existing()
-    prompt = f"""Σήμερα είναι {TODAY.isoformat()}. Φτιάχνεις ερωτήσεις για ελληνικό παιχνίδι εξάσκησης στο «Ποιος θέλει να γίνει εκατομμυριούχος» του ΑΝΤ1.
-
-ΕΙΔΗΣΕΙΣ ΤΩΝ ΤΕΛΕΥΤΑΙΩΝ ΗΜΕΡΩΝ:
-{chr(10).join(news[:200])}
-
-ΟΔΗΓΙΕΣ:
-- Γράψε 15 έως 25 ερωτήσεις πολλαπλής επιλογής στα ελληνικά, στο ύφος της εκπομπής του ΑΝΤ1.
-- Το σωστό στοιχείο κάθε ερώτησης πρέπει να προκύπτει ΡΗΤΑ από τις παραπάνω ειδήσεις. Μην προσθέτεις στοιχεία από μνήμη. Αν κάτι είναι ασαφές, άφησέ το.
-- Προτίμησε σημαντικά γεγονότα που θα θυμάται κάποιος σε μια εβδομάδα: πρόσωπα, τόπους, αποτελέσματα, βραβεία, θανάτους γνωστών προσώπων, ρεκόρ. Όχι εγκλήματα, όχι μικροειδήσεις.
-- Περίπου οι μισές για Ελλάδα. Μοίρασε τη δυσκολία στα επίπεδα 1–15 (1 = πολύ εύκολη, 15 = πολύ δύσκολη).
-- Οι τρεις λάθος απαντήσεις να είναι εύλογες, του ίδιου τύπου με τη σωστή.
-- Γράψε την ημερομηνία/μήνα μέσα στην ερώτηση (π.χ. «τον Δεκέμβριο 2026») ώστε να μένει σωστή και αργότερα.
-- Μην επαναλάβεις θέματα από αυτές τις υπάρχουσες ερωτήσεις:
-{chr(10).join("- " + q for q in recent[-120:])}
-
-ΜΟΡΦΗ: ΜΟΝΟ γραμμές ανάμεσα σε <questions> και </questions>, μία ερώτηση ανά γραμμή, ακριβώς 8 πεδία χωρισμένα με |:
-επίπεδο|r|ερώτηση|ΣΩΣΤΗ απάντηση|λάθος|λάθος|λάθος|σύντομη εξήγηση
-Η σωστή πάντα στο 4ο πεδίο. Χωρίς | μέσα στα πεδία."""
-    text = ""
-    for model in MODELS:
-        try:
-            text = ask(model, prompt)
-            print("Μοντέλο:", model)
-            break
-        except Exception as e:
-            print("Μοντέλο απέτυχε:", model, e)
+    gr = [x for x in news if not x.startswith("[Κόσμος]")]
+    wd = [x for x in news if x.startswith("[Κόσμος]")]
+    texts = []
+    for batch, k in ((gr[:40], 10), (gr[40:80], 6), (wd[:40], 8)):
+        if len(batch) >= 8:
+            texts.append(generate(batch, recent, k))
+    good = []
+    text = "\n".join(t for t in texts if t)
     if not text:
         return
-    m = re.search(r"<questions>(.*?)</questions>", text, re.S)
-    good = []
-    for line in (m.group(1) if m else text).splitlines():
+    blocks = re.findall(r"<questions>(.*?)</questions>", text, re.S) or [text]
+    for line in "\n".join(blocks).splitlines():
         p = [x.strip() for x in line.strip().strip("`").split("|")]
         if len(p) != 8 or not p[0].isdigit() or not 1 <= int(p[0]) <= 15 or not p[2]:
             continue
