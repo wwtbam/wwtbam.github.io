@@ -70,7 +70,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .ll{width:62px;height:42px;border-radius:50%/50%;border:2px solid var(--line);
   background:radial-gradient(#3a2aa8,#12084a);display:grid;place-items:center;font-weight:800;font-size:13px;position:relative;transition:.15s}
 .ll svg{width:22px;height:22px;fill:#fff}
-.ll:hover:not(.used){border-color:var(--gold)}
+
 .ll.used{opacity:.35;cursor:default}
 .ll.used::after{content:"";position:absolute;inset:-2px;border-radius:50%;
   background:linear-gradient(to top right,transparent 46%,var(--bad) 46%,var(--bad) 54%,transparent 54%)}
@@ -101,7 +101,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .ans{text-align:left;width:100%}
 .ans .hex>div{padding:13px 32px;min-height:56px;display:flex;align-items:center;gap:10px;font-size:clamp(14.5px,1.7vw,18px)}
 .ans .let{color:var(--gold);font-weight:800;flex:none}
-.ans:hover:not(:disabled) .hex{background:var(--gold)}
+
 .ans.sel .hex>div{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1a0d00}
 .ans.sel .let{color:#fff}
 .ans.ok .hex>div{background:linear-gradient(#45e06e,#0f9a33 55%,#2bc552);color:#03200b}
@@ -277,16 +277,16 @@ html,body,button{touch-action:manipulation}
 #home .card{background:rgba(22,10,78,.55);border:1px solid rgba(200,210,255,.18);border-radius:22px;padding:20px;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .mode{border-color:rgba(160,150,255,.28);background:rgba(255,255,255,.04);font-weight:600}
-.mode:hover{border-color:rgba(255,190,100,.6)}
+
 .mode.on{background:linear-gradient(180deg,rgba(255,167,38,.22),rgba(255,167,38,.08))}
 .big{background:linear-gradient(180deg,#ffd27a,#ff9d1a 55%,#f08200);box-shadow:0 6px 24px rgba(255,150,30,.45),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s,box-shadow .2s}
-.big:hover{box-shadow:0 8px 32px rgba(255,150,30,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+
 .ghost{border-color:rgba(160,150,255,.35);background:rgba(255,255,255,.05)}
 .lifelines{gap:12px}
 .llw{display:flex;flex-direction:column;align-items:center;gap:4px}
 .llw>span{font-size:10.5px;letter-spacing:.3px;color:var(--muted);font-weight:600}
 .ll{box-shadow:0 0 14px rgba(120,100,255,.35)}
-.ll:hover:not(.used){box-shadow:0 0 18px rgba(255,167,38,.55);transform:translateY(-1px)}
+
 .track{display:flex;gap:5px;justify-content:center;margin-bottom:-2px}
 .track i{width:18px;height:5px;border-radius:3px;background:rgba(200,210,255,.18);transition:.3s}
 .track i.s{background:rgba(255,255,255,.45)}
@@ -301,7 +301,7 @@ html,body,button{touch-action:manipulation}
 @keyframes qin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .ans .hex{transition:background .15s}
 .ans .hex>div{transition:filter .15s}
-.ans:hover:not(:disabled) .hex>div{filter:brightness(1.25)}
+
 .ladder{background:linear-gradient(180deg,rgba(13,5,56,.92),rgba(4,2,26,.95));border-left:1px solid rgba(200,210,255,.35)}
 .ladder li{transition:background .3s}
 .ladder li.safe{position:relative}
@@ -315,6 +315,16 @@ html,body,button{touch-action:manipulation}
 @media (max-width:420px){.ll{width:44px;height:34px;font-size:10.5px}.ll svg{width:18px;height:18px}.lifelines{gap:5px}.tools{gap:5px}.topbar{gap:6px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:420px){.tools .icon-btn{padding:7px 9px;font-size:12px}}
+/* hover effects only where there is a real mouse; on phones they stick after a tap */
+@media (hover:hover){
+  .ll:hover:not(.used){border-color:var(--gold)}
+  .ans:hover:not(:disabled) .hex{background:var(--gold)}
+  .mode:hover{border-color:rgba(255,190,100,.6)}
+  .big:hover{box-shadow:0 8px 32px rgba(255,150,30,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+  .ll:hover:not(.used){box-shadow:0 0 18px rgba(255,167,38,.55);transform:translateY(-1px)}
+  .ans:hover:not(:disabled) .hex>div{filter:brightness(1.25)}
+}
+button:focus:not(:focus-visible){outline:none}
 </style>
 </head>
 <body>
