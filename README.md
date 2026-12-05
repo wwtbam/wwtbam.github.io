@@ -1,4 +1,4 @@
-# WWTBAM
+# Εκατομμυριούχος
 
 Practice game for «Ποιος θέλει να γίνει εκατομμυριούχος», in Greek.
 
@@ -42,7 +42,7 @@ It can also be started by hand from the Actions tab.
 
 ## Credits
 
-WWTBAM, architected and authored by Dionysios Theofilopoulos.
+Εκατομμυριούχος (WWTBAM), architected and authored by Dionysios Theofilopoulos.
 
 Unofficial, non-commercial practice game, not affiliated with the show.
 «Who Wants to Be a Millionaire?» and all related rights belong to their owners (Sony Pictures Television).
