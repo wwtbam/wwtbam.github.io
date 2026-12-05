@@ -2,7 +2,7 @@
 <html lang="el">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>WWTBAM</title>
 <meta name="theme-color" content="#120748">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,6 +212,13 @@ select.chip{background:#120748;color:inherit}
 
 .ic{width:1.1em;height:1.1em;fill:currentColor;vertical-align:-.18em;margin-right:6px}
 
+/* no zooming: double-tap to lock must not zoom the page */
+html,body,button{touch-action:manipulation}
+/* auto-advance: the button fills up while it waits */
+#btnNext.auto{background-image:linear-gradient(90deg,rgba(255,255,255,.35) 50%,transparent 50%);background-size:200% 100%;
+  background-position:100% 0;animation:fill var(--t) linear forwards}
+@keyframes fill{to{background-position:0 0}}
+
 /* big win */
 #celebrate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(circle at 50% 45%,#7a4a10 0%,#2c0e74 42%,#07021f 78%);animation:cin .5s ease-out}
@@ -416,6 +423,8 @@ select.chip{background:#120748;color:inherit}
   sp.onclick=()=>sp.classList.add("out");
   if(document.readyState==="complete") hide(); else addEventListener("load", hide);
 })();
+// iOS Safari ignores user-scalable=no, so block pinch zoom there too
+document.addEventListener("gesturestart", e=>e.preventDefault());
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <script>
 (() => {
@@ -573,7 +582,7 @@ document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState==="visible" && !$("#game").classList.contains("hidden")) keepAwake(true);
 });
 
-function show(id){ if(id!=="game") stopDrone(); ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
+function show(id){ if(id!=="game"){ stopDrone(); clearTimeout(autoTimer); } ["home","game","end","study"].forEach(s=>$("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); keepAwake(id==="game"); }
 
 function renderHome(){
   document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
@@ -600,6 +609,7 @@ function startGame(){
 function nextQuestion(swapping=false){
   const q = pickQuestion(G.lvl);
   if(!q){ endGame("noq"); return; }
+  clearTimeout(autoTimer); $("#btnNext").classList.remove("auto");
   G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false; G.swapMode=false;
   G.hints = Math.random() < (G.lvl<5 ? .4 : G.lvl<10 ? .33 : .25) ? 2 : 0;   // host chats on some questions only
   G.opts = shuffle([0,1,2,3]).map(i=>({t:q.a[i], ok:i===0}));
@@ -686,8 +696,7 @@ function reveal(sel){
     if(G.lvl===14){ win(); return; }
     res.className="res ok";
     res.textContent = SAFE.includes(G.lvl) ? `Σωστό! Εξασφάλισες ${fmt(PRIZES[G.lvl])}!` : `Σωστό! Κερδίζεις ${fmt(PRIZES[G.lvl])}.`;
-    $("#btnNext").textContent="Επόμενη ερώτηση";
-    $("#btnNext").onclick=()=>{ G.lvl++; nextQuestion(); };
+    autoNext("Επόμενη ερώτηση", ()=>{ G.lvl++; nextQuestion(); });
   }else{
     sfx.bad();
     if(sel>=0) btns[sel].classList.add("bad");
@@ -858,8 +867,17 @@ function swapReveal(i){
   $("#resTxt").className = "res " + (right?"ok":"bad");
   $("#resTxt").textContent = right ? "Θα ήταν σωστό!" : `Θα ήταν λάθος. Η σωστή ήταν η ${LET[okIdx]}.`;
   $("#expTxt").textContent = (G.q.e ? G.q.e + " " : "") + "Πάμε στη νέα ερώτηση, για το ίδιο ποσό.";
-  $("#btnNext").textContent="Νέα ερώτηση";
-  $("#btnNext").onclick=()=>nextQuestion(true);
+  autoNext("Νέα ερώτηση", ()=>nextQuestion(true));
+}
+
+// After a right answer the game moves on by itself; the button skips the wait.
+let autoTimer = null;
+function autoNext(label, go, ms=3500){
+  const b=$("#btnNext"); clearTimeout(autoTimer);
+  b.textContent=label; b.classList.remove("auto"); void b.offsetWidth;
+  b.style.setProperty("--t", ms+"ms"); b.classList.add("auto");
+  const run=()=>{ clearTimeout(autoTimer); autoTimer=null; b.classList.remove("auto"); go(); };
+  b.onclick=run; autoTimer=setTimeout(run, ms);
 }
 
 // modal
