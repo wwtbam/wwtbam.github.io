@@ -200,6 +200,39 @@ select.chip{background:#120748;color:inherit}
 }
 .curprize{display:none;font-weight:700;color:var(--gold2);font-size:13px}
 
+/* host remark inside the confirm bar */
+.confirm .htip{position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);display:flex;gap:10px;align-items:center;
+  padding:10px 14px;border-radius:14px;background:#fff;color:#1a1040;font-size:14.5px;font-weight:600;line-height:1.3;
+  box-shadow:0 8px 30px rgba(0,0,0,.45);animation:fade-up .25s ease-out}
+.confirm .htip::after{content:"";position:absolute;left:28px;bottom:-7px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.confirm .htip svg{width:22px;height:22px;flex:none;fill:#7a4cff}
+
+.main:has(.htip:not(.hidden)){padding-bottom:180px!important}
+@media (max-width:600px){.main:has(.htip:not(.hidden)){padding-bottom:196px!important}}
+
+/* big win */
+#celebrate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,#7a4a10 0%,#2c0e74 42%,#07021f 78%);animation:cin .5s ease-out}
+#celebrate .rays{position:absolute;left:50%;top:45%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;
+  background:repeating-conic-gradient(rgba(255,200,90,.16) 0 7deg,transparent 7deg 20deg);animation:spin 18s linear infinite}
+#celebrate canvas,.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.confetti{z-index:95}
+#celebrate .cbox{position:relative;text-align:center;padding:20px}
+#celebrate .cup{font-weight:800;letter-spacing:6px;font-size:clamp(20px,4vw,30px);color:#fff;animation:fade-up .6s .2s both}
+#celebrate .camt{font-weight:800;font-size:clamp(54px,13vw,120px);line-height:1.1;margin:10px 0;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fffbe6 10%,#ffd54f 45%,#ff9800 80%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 28px rgba(255,180,40,.8));animation:zoom 1.2s cubic-bezier(.2,1.4,.3,1) both}
+#celebrate.done .camt{animation:pulse 1.6s ease-in-out infinite}
+#celebrate .csub{color:#ffe9b5;font-size:clamp(15px,2.4vw,20px);font-weight:600;opacity:0;transition:opacity .6s}
+#celebrate .cgo{margin-top:26px;padding:14px 40px;opacity:0;transform:translateY(10px);transition:.5s;pointer-events:none}
+#celebrate.done .csub{opacity:1}
+#celebrate.done .cgo{opacity:1;transform:none;pointer-events:auto}
+#celebrate.bye{opacity:0;transition:opacity .6s}
+@keyframes cin{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes zoom{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulse{50%{transform:scale(1.05);filter:drop-shadow(0 0 44px rgba(255,200,60,1))}}
+
 /* splash */
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   background:radial-gradient(ellipse at 50% 40%,#3a1d8f 0%,#120748 55%,#04021a 100%);transition:opacity .5s,visibility .5s}
@@ -319,6 +352,7 @@ select.chip{background:#120748;color:inherit}
       <div class="question"><div class="hexwrap"><div class="hex"><div id="qText"></div></div></div></div>
       <div class="answers" id="answers"></div>
       <div class="confirm hidden" id="confirm" role="dialog" aria-live="polite">
+        <div class="htip hidden" id="hostTip"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg><span></span></div>
         <span class="ctext">Τελική απάντηση <b id="confLet"></b>;<small>ή πάτα ξανά την ίδια απάντηση</small></span>
         <button class="btn no" id="btnNo">Άκυρο</button><button class="btn yes" id="btnYes">Κλείδωσε</button></div>
       <div class="after hidden" id="after">
@@ -474,9 +508,19 @@ const sfx = {
   lock(){ if(!sound) return; try{ const t=ac().currentTime; synth(392,t,.18,{type:"square",vol:.05,filter:1800}); synth(587,t+.09,.25,{type:"square",vol:.05,filter:1800}); }catch(e){} },
   question(lvl){ if(!sound || lvl<5) return; try{ const t=ac().currentTime; hit(t,.18+lvl*.012); synth(lvl>=10?98:110, t, 1.2, {type:"sawtooth", vol:.05, filter:400}); }catch(e){} },
   tick:()=>tone([880],.05,"square",0,.03),
-  win(){ if(!sound) return; try{ stopDrone(); const t=ac().currentTime; hit(t,.4);
-    [523.3,659.3,784,1046.5,1318.5,1568].forEach((f,i)=>synth(f,t+i*.1,2.2,{type:"triangle",vol:.1}));
-    [261.6,329.6,392].forEach(f=>synth(f,t+.6,2.6,{type:"sawtooth",vol:.05,filter:1200})); }catch(e){} }
+  win(){ if(!sound) return; try{ stopDrone(); const c=ac(), t=c.currentTime;
+    // drum roll, then a big original fanfare: I - IV - V - I with a cymbal crash
+    const noise = (at, dur, vol, hp) => { const n=c.createBufferSource(), buf=c.createBuffer(1, c.sampleRate*dur, c.sampleRate), d=buf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; n.buffer=buf; const f=c.createBiquadFilter(); f.type="highpass"; f.frequency.value=hp;
+      const g=c.createGain(); g.gain.setValueAtTime(vol,at); g.gain.exponentialRampToValueAtTime(.0001,at+dur); n.connect(f); f.connect(g); g.connect(bus); n.start(at); };
+    for(let i=0;i<24;i++) noise(t+i*.05, .06, .05+i*.006, 900);
+    const T=t+1.25, brass=(f,at,dur,vol=.07)=>{ synth(f,at,dur,{type:"sawtooth",vol,filter:2200,attack:.03}); synth(f*1.003,at,dur,{type:"sawtooth",vol:vol*.7,filter:1800,attack:.03}); };
+    noise(T, 2.2, .35, 3000); hit(T,.6);
+    const chords=[[261.6,329.6,392,523.3],[349.2,440,523.3,698.5],[392,493.9,587.3,784],[523.3,659.3,784,1046.5]];
+    chords.forEach((ch,i)=>{ const at=T+i*.42, dur=i===3?3.2:.5; ch.forEach(f=>brass(f,at,dur)); synth(ch[0]/2,at,dur,{type:"sawtooth",vol:.1,filter:500}); if(i) hit(at,.35); });
+    [1046.5,1318.5,1568,2093,2637,3136].forEach((f,i)=>synth(f,T+1.3+i*.06,2.4,{type:"triangle",vol:.05}));
+    noise(T+1.26, 2.8, .3, 4000);
+  }catch(e){} }
 };
 
 // state
@@ -555,6 +599,7 @@ function nextQuestion(swapping=false){
   const q = pickQuestion(G.lvl);
   if(!q){ endGame("noq"); return; }
   G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false; G.swapMode=false;
+  G.hints = Math.random() < (G.lvl<5 ? .4 : G.lvl<10 ? .33 : .25) ? 2 : 0;   // host chats on some questions only
   G.opts = shuffle([0,1,2,3]).map(i=>({t:q.a[i], ok:i===0}));
   $("#qText").textContent = q.q;
   $("#qCat").textContent = CAT[q.c];
@@ -592,10 +637,26 @@ function timeUp(){ G.locked=true; hideConfirm(); reveal(-1); }
 function choose(i){
   if(G.locked || G.removed.has(i)) return;
   if(G.swapMode){ swapReveal(i); return; }
-  if(G.sel===i){ lockIn(); return; }          // second tap on the same answer locks it
+  if(G.sel===i){ lockIn(); return; }
+  hostHint(i);          // second tap on the same answer locks it
   G.sel=i;
   document.querySelectorAll(".ans").forEach((b,j)=>b.classList.toggle("sel", j===i));
   $("#confLet").textContent = LET[i]; $("#confirm").classList.remove("hidden");
+}
+// Sometimes the host lets something slip when you pick an answer, like on TV.
+// Usually he leans the right way, but not always, and less so for big money.
+const HOST_YES = ["Χμμ… λογικό αυτό που σκέφτεσαι.", "Βλέπω σιγουριά. Μου αρέσει.", "Δεν θα σε σταματήσω…",
+  "Ωραία σκέψη. Εσύ αποφασίζεις όμως.", "Εντάξει… φαίνεται να το ξέρεις."];
+const HOST_NO = ["Είσαι σίγουρος; Μη βιάζεσαι…", "Χμμ… εγώ θα το ξανασκεφτόμουν.", "Υπάρχουν κι άλλες τρεις απαντήσεις, να ξέρεις.",
+  "Το πρώτο που σου ήρθε στο μυαλό; Σκέψου το λίγο.", "Πολλοί θα έλεγαν το ίδιο… δεν σημαίνει ότι είναι σωστό."];
+function hostHint(i){
+  const tip=$("#hostTip");
+  if(!G.hints){ tip.classList.add("hidden"); return; }
+  G.hints--;
+  const honest = Math.random() < (G.lvl<5 ? .8 : G.lvl<10 ? .7 : .6), right = G.opts[i].ok;
+  const pool = (right === honest) ? HOST_YES : HOST_NO;
+  tip.querySelector("span").textContent = pool[Math.floor(Math.random()*pool.length)];
+  tip.classList.remove("hidden");
 }
 function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
@@ -639,8 +700,47 @@ function reveal(sel){
 function safeAmount(){ let s=0; SAFE.forEach(i=>{ if(G.lvl>i) s=PRIZES[i]; }); return s; }
 
 function win(){
-  sfx.win(); const f=document.createElement("div"); f.className="flash"; document.body.appendChild(f); setTimeout(()=>f.remove(),1700);
-  setTimeout(()=>endGame("million"), 1400);
+  sfx.win(); if(navigator.vibrate) navigator.vibrate([80,60,80,60,300]);
+  const ov=document.createElement("div"); ov.id="celebrate";
+  ov.innerHTML=`<div class="rays"></div><canvas></canvas>
+    <div class="cbox"><div class="cup">ΣΥΓΧΑΡΗΤΗΡΙΑ!</div><div class="camt">0 €</div>
+    <div class="csub">Κέρδισες το μεγάλο έπαθλο!</div><button class="big cgo">Συνέχεια</button></div>`;
+  document.body.appendChild(ov);
+  confetti(ov.querySelector("canvas"), 14000);
+  const amt=ov.querySelector(".camt"), t0=performance.now()+1250, total=PRIZES[14];
+  (function count(now){ const k=Math.min(1,Math.max(0,(now-t0)/2200)), e=1-Math.pow(1-k,3);
+    amt.textContent=fmt(Math.round(total*e/100)*100); if(k<1) requestAnimationFrame(count); else ov.classList.add("done"); })(performance.now());
+  ov.querySelector(".cgo").onclick=()=>{ ov.classList.add("bye"); setTimeout(()=>ov.remove(),600); endGame("million");
+    confetti(null, 5000); };
+}
+
+// confetti, gold coins and fireworks on a full-screen canvas
+function confetti(cv, ms){
+  if(!cv){ cv=document.createElement("canvas"); cv.className="confetti"; document.body.appendChild(cv); setTimeout(()=>cv.remove(), ms+1500); }
+  const x=cv.getContext("2d"), dpr=Math.min(2,devicePixelRatio||1);
+  const size=()=>{ cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; x.setTransform(dpr,0,0,dpr,0,0); }; size(); addEventListener("resize",size);
+  const W=()=>innerWidth, H=()=>innerHeight, cols=["#ffd54f","#ffa726","#fff3c4","#66bb6a","#4fc3f7","#ef5350","#ab47bc"];
+  const P=[], end=performance.now()+ms;
+  const piece=(px,py,burst)=>{ const a=Math.random()*Math.PI*2, sp=burst?2+Math.random()*7:0;
+    P.push({x:px, y:py, vx:burst?Math.cos(a)*sp:(Math.random()-.5)*2, vy:burst?Math.sin(a)*sp-2:2+Math.random()*3,
+      r:Math.random()*6.28, vr:(Math.random()-.5)*.3, s:5+Math.random()*7, c:cols[Math.random()*cols.length|0],
+      coin:!burst && Math.random()<.15, life:burst?70+Math.random()*40:9999, spark:burst}); };
+  let lastBoom=0;
+  (function frame(now){
+    x.clearRect(0,0,W(),H());
+    if(now<end){ for(let i=0;i<3;i++) piece(Math.random()*W(), -20, false);
+      if(now-lastBoom>650){ lastBoom=now; const bx=W()*(.15+Math.random()*.7), by=H()*(.12+Math.random()*.35); for(let i=0;i<70;i++) piece(bx,by,true); } }
+    for(let i=P.length-1;i>=0;i--){ const p=P[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=p.spark?.08:.03; p.vx*=.99; p.r+=p.vr; p.life--;
+      if(p.y>H()+30 || p.life<=0){ P.splice(i,1); continue; }
+      x.save(); x.translate(p.x,p.y); x.rotate(p.r);
+      if(p.spark){ x.globalAlpha=Math.min(1,p.life/40); x.fillStyle=p.c; x.beginPath(); x.arc(0,0,2.2,0,6.28); x.fill(); }
+      else if(p.coin){ const w=Math.abs(Math.cos(p.r*2))*9+2; x.fillStyle="#ffb300"; x.beginPath(); x.ellipse(0,0,w,10,0,0,6.28); x.fill();
+        x.fillStyle="#ffe082"; x.beginPath(); x.ellipse(0,0,w*.7,7,0,0,6.28); x.fill(); if(w>6){ x.fillStyle="#8d5a00"; x.font="bold 11px sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("€",0,1); } }
+      else { x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); }
+      x.restore(); }
+    if(now<end || P.length) requestAnimationFrame(frame); else removeEventListener("resize",size);
+  })(performance.now());
 }
 
 function endGame(how){
