@@ -810,7 +810,7 @@ const tierOf = lvl => lvl<5?1:lvl<10?2:3;
 // the text so the list survives new questions being added. Try the current
 // level first, then the nearest ones; start over only when all are used up.
 function pickQuestion(lvl){
-  const L = lvl+1, cats = MODES[mode];
+  const L = Math.min(15, lvl+2), cats = MODES[mode];   // one level harder than the step you're on
   const seen = new Set(store.get("seen2",[]));
   const order = [L]; for(let k=1;k<15;k++){ if(L-k>=1) order.push(L-k); if(L+k<=15) order.push(L+k); }
   const pick = ok => {
@@ -885,7 +885,7 @@ function showQuestion(swapping){
   clearTimeout(autoTimer); $("#btnNext").classList.remove("auto");
   music.start(G.lvl); music.level(G.lvl); music.duck(false);
   G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false; G.swapMode=false;
-  G.hints = Math.random() < (G.lvl<5 ? .4 : G.lvl<10 ? .33 : .25) ? 2 : 0;   // host chats on some questions only
+  G.hints = Math.random() < (G.lvl<5 ? .45 : G.lvl<10 ? .38 : .3) ? 2 : 0;   // host chats on some questions only
   G.opts = shuffle([0,1,2,3]).map(i=>({t:q.a[i], ok:i===0}));
   $("#qText").textContent = q.q;
   $("#qCat").textContent = CAT[q.c];
@@ -945,7 +945,7 @@ function say(text, btn, onBtn){
 function hostHint(i){
   if(!G.hints){ say(null); return; }
   G.hints--;
-  const honest = Math.random() < (G.lvl<5 ? .8 : G.lvl<10 ? .7 : .6), right = G.opts[i].ok;
+  const honest = Math.random() < (G.lvl<5 ? .88 : G.lvl<10 ? .8 : .72), right = G.opts[i].ok;
   const pool = (right === honest) ? HOST_YES : HOST_NO;
   say(pool[Math.floor(Math.random()*pool.length)]);
 }
@@ -1072,9 +1072,9 @@ async function audience(){
   await lifelineCard("llAud","Βοήθεια κοινού");
   const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
   // audience gets less reliable as the money goes up, and is sometimes wrong
-  const misled = Math.random() < [0,.08,.2,.35][tier];
+  const misled = Math.random() < [0,.04,.12,.25][tier];
   const fav = misled ? live.filter(i=>i!==okIdx)[rnd(live.length-1)] : okIdx;
-  const strength = [0,.62,.45,.33][tier] + Math.random()*.15;
+  const strength = [0,.70,.55,.42][tier] + Math.random()*.15;
   let w = {}; live.forEach(i=>w[i]=Math.random()*.6+.2);
   const rest = live.reduce((s,i)=>s+(i===fav?0:w[i]),0) || 1;
   live.forEach(i=> w[i] = i===fav ? strength : (1-strength)*w[i]/rest );
@@ -1115,9 +1115,9 @@ function phone(){
 }
 function call(f){
   const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
-  const knows = Math.random() < [0,.92,.68,.45][tier]*f.k;
+  const knows = Math.random() < Math.min(.98, [0,.96,.80,.60][tier]*f.k);
   const conf = knows ? (Math.random()<.6?"high":"mid") : (Math.random()<.5?"mid":"low");
-  const guess = knows ? okIdx : (conf==="low" && Math.random()<.4 ? okIdx : live.filter(i=>i!==okIdx)[rnd(live.length-1)]);
+  const guess = knows ? okIdx : (conf==="low" && Math.random()<.55 ? okIdx : live.filter(i=>i!==okIdx)[rnd(live.length-1)]);
   const L=LET[guess], T=G.opts[guess].t;
   const lines = {
     high:[`Αυτό το ξέρω σίγουρα! Είναι το ${L}, «${T}». Πήγαινε άφοβα.`,`Εύκολο! ${L}: «${T}». Είμαι 100% σίγουρος/η.`],
