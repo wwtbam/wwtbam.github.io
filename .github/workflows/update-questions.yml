@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +29,7 @@ jobs:
       - name: Fetch new questions
         env:
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
-        run: python3 src/wikidata_update.py
+        run: python3 -u src/wikidata_update.py
 
       - name: Build
         if: ${{ !inputs.dry_run }}

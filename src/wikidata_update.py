@@ -44,18 +44,26 @@ def is_greek(s):
     return bool(re.search(r"[Ͱ-Ͽ]", s or ""))
 
 
+DEADLINE = time.time() + 12 * 60    # stay well inside the workflow's time limit
+
+
 def sparql(query):
+    if time.time() > DEADLINE:
+        print("  sparql: out of time, skipping")
+        return []
     url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": query, "format": "json"})
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/sparql-results+json"})
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=90) as r:
-                return json.load(r)["results"]["bindings"]
+            t = time.time()
+            with urllib.request.urlopen(req, timeout=60) as r:
+                rows = json.load(r)["results"]["bindings"]
+            print(f"  sparql ok {time.time() - t:.1f}s, {len(rows)} rows")
+            return rows
         except Exception as e:
-            print("sparql:", e)
-            time.sleep(10 * (attempt + 1))
+            print("  sparql:", e)
+            time.sleep(5)
     return []
-
 
 def val(row, key):
     return row.get(key, {}).get("value", "")
@@ -87,7 +95,8 @@ def load_existing():
 DEATHS = """
 SELECT ?p ?pLabel ?dod ?dob ?sl ?g ?occ ?occLabel ?occF ?cLabel WHERE {
   { SELECT ?p ?dod ?sl WHERE {
-      ?p wdt:P570 ?dod . FILTER(?dod >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?dod <= NOW())
+      ?p wdt:P570 ?dod . hint:Prior hint:rangeSafe true .
+      FILTER(?dod >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?dod <= NOW())
       ?p wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
       %(extra)s
       ?p wdt:P31 wd:Q5 .
@@ -217,10 +226,12 @@ def pick_wrong(pool, right, n=3):
 POSTS = """
 SELECT ?p ?pLabel ?pos ?posLabel ?start ?psl WHERE {
   { SELECT ?p ?pos ?start ?psl WHERE {
+      ?st pq:P580 ?start . hint:Prior hint:rangeSafe true .
+      FILTER(?start >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?start <= NOW())
+      ?st ps:P39 ?pos .
+      ?p p:P39 ?st .
       ?pos %(scope)s .
       ?pos wikibase:sitelinks ?psl . FILTER(?psl >= %(minsl)d)
-      ?p p:P39 ?st . ?st ps:P39 ?pos ; pq:P580 ?start .
-      FILTER(?start >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?start <= NOW())
   } LIMIT 80 }
   ?p rdfs:label ?pLabel . FILTER(lang(?pLabel) = "el")
   ?pos rdfs:label ?posLabel . FILTER(lang(?posLabel) = "el")
@@ -236,8 +247,8 @@ SELECT DISTINCT ?xLabel WHERE {
 def politics(seen, covered):
     start = TODAY - datetime.timedelta(days=WINDOW)
     rows = sparql(POSTS % {"scope": "wdt:P1001 wd:Q41", "minsl": 1, "start": start}) + \
-           sparql(POSTS % {"scope": "wdt:P31/wdt:P279* wd:Q2285706", "minsl": 25, "start": start}) + \
-           sparql(POSTS % {"scope": "wdt:P31/wdt:P279* wd:Q48352", "minsl": 25, "start": start})
+           sparql(POSTS % {"scope": "wdt:P279 wd:Q2285706", "minsl": 25, "start": start}) + \
+           sparql(POSTS % {"scope": "wdt:P279 wd:Q48352", "minsl": 25, "start": start})
     out, done = [], set()
     for r in sorted(rows, key=lambda r: -int(val(r, "psl") or 0)):
         who, post, d = val(r, "pLabel"), val(r, "posLabel"), to_date(val(r, "start"))
@@ -260,12 +271,13 @@ def politics(seen, covered):
 EVENTS = """
 SELECT ?e ?eLabel ?w ?wLabel ?date ?sl ?series ?cls ?kind WHERE {
   { SELECT ?e ?w ?date ?sl WHERE {
-      ?e wdt:P585 ?date . FILTER(?date >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?date <= NOW())
+      ?e wdt:P585 ?date . hint:Prior hint:rangeSafe true .
+      FILTER(?date >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?date <= NOW())
       ?e wdt:%(prop)s ?w ; wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
   } ORDER BY DESC(?sl) LIMIT 60 }
   OPTIONAL { ?e wdt:P179 ?series }
   OPTIONAL { ?e wdt:P31 ?cls }
-  BIND(EXISTS { ?e wdt:P31/wdt:P279* wd:Q40231 } AS ?kind)
+  BIND(EXISTS { ?e wdt:P31/wdt:P279? wd:Q40231 } AS ?kind)
   SERVICE wikibase:label { bd:serviceParam wikibase:language "el,en". ?e rdfs:label ?eLabel . ?w rdfs:label ?wLabel . }
 }"""
 
@@ -330,8 +342,10 @@ def events(seen, covered):
 AWARDS = """
 SELECT ?p ?pLabel ?a ?aLabel ?date ?asl WHERE {
   { SELECT ?p ?a ?date ?asl WHERE {
-      ?p p:P166 ?st . ?st ps:P166 ?a ; pq:P585 ?date .
+      ?st pq:P585 ?date . hint:Prior hint:rangeSafe true .
       FILTER(?date >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?date <= NOW())
+      ?st ps:P166 ?a .
+      ?p p:P166 ?st .
       ?a wikibase:sitelinks ?asl . FILTER(?asl >= 15)
   } ORDER BY DESC(?asl) LIMIT 60 }
   ?a rdfs:label ?aLabel . FILTER(lang(?aLabel) = "el")
