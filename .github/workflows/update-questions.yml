@@ -26,12 +26,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Endpoint check (dry run only)
-        if: ${{ inputs.dry_run }}
-        run: python3 -u src/wd_diag.py
-
       - name: Fetch new questions
-        if: ${{ !inputs.dry_run }}
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: python3 -u src/wikidata_update.py
 
       - name: Build

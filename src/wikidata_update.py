@@ -3,11 +3,14 @@
 # Writes questions about the last few weeks to src/wd_<date>.txt:
 #   deaths      who died, at what age, from which country
 #   politics    who took over a post (Greece and the big ones abroad)
+#   sports      match results (national teams, finals) and other winners
 #   elections   who won
-#   sports      winners of finals, races, tournaments
 #   awards      who received a well-known award
 # Wrong answers always come from the same kind of thing (same occupation,
 # earlier holders of the post, other candidates, earlier winners).
+#
+# Queries go to QLever (fast, public, same Wikidata data) and fall back to
+# the official Wikidata query service, which is often too slow at peak times.
 
 import datetime, glob, json, os, random, re, sys, time, unicodedata
 import urllib.parse, urllib.request
@@ -19,6 +22,8 @@ DAYS = 10          # deaths
 WINDOW = 21        # everything else
 MAX_PER_KIND = 8
 UA = "wwtbam-updater/1.0 (https://wwtbam.github.io)"
+ENDPOINTS = ["https://qlever.cs.uni-freiburg.de/api/wikidata", "https://query.wikidata.org/sparql"]
+DEADLINE = time.time() + 12 * 60    # stay well inside the workflow's time limit
 
 MALE, FEMALE = "Q6581097", "Q6581072"
 MONTHS = "Ιανουάριο Φεβρουάριο Μάρτιο Απρίλιο Μάιο Ιούνιο Ιούλιο Αύγουστο Σεπτέμβριο Οκτώβριο Νοέμβριο Δεκέμβριο".split()
@@ -30,6 +35,16 @@ COUNTRIES = ["Ηνωμένες Πολιτείες της Αμερικής", "Η�
 PREFERRED = ["ηθοποιός", "τραγουδιστής", "τραγουδίστρια", "μουσικός", "συνθέτης", "σκηνοθέτης",
              "ποδοσφαιριστής", "καλαθοσφαιριστής", "αθλητής", "πολιτικός", "συγγραφέας", "ποιητής",
              "επιχειρηματίας", "επενδυτής", "δημοσιογράφος", "παρουσιαστής", "επιστήμονας", "ζωγράφος"]
+
+PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+"""
 
 rng = random.Random(TODAY.toordinal())
 
@@ -44,26 +59,23 @@ def is_greek(s):
     return bool(re.search(r"[Ͱ-Ͽ]", s or ""))
 
 
-DEADLINE = time.time() + 12 * 60    # stay well inside the workflow's time limit
-
-
 def sparql(query):
     if time.time() > DEADLINE:
-        print("  sparql: out of time, skipping")
+        print("  out of time, skipping query")
         return []
-    url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": query, "format": "json"})
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/sparql-results+json"})
-    for attempt in range(2):
+    for ep in ENDPOINTS:
+        url = ep + "?" + urllib.parse.urlencode({"query": PREFIXES + query})
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/sparql-results+json"})
         try:
             t = time.time()
             with urllib.request.urlopen(req, timeout=60) as r:
                 rows = json.load(r)["results"]["bindings"]
-            print(f"  sparql ok {time.time() - t:.1f}s, {len(rows)} rows")
+            print(f"  {ep.split('/')[2]} {time.time() - t:.1f}s, {len(rows)} rows")
             return rows
         except Exception as e:
-            print("  sparql:", e)
-            time.sleep(5)
+            print(f"  {ep.split('/')[2]} failed: {e}")
     return []
+
 
 def val(row, key):
     return row.get(key, {}).get("value", "")
@@ -80,6 +92,19 @@ def to_date(s):
         return None
 
 
+def since(days):
+    return f'"{TODAY - datetime.timedelta(days=days)}T00:00:00Z"^^xsd:dateTime'
+
+
+UNTIL = f'"{TODAY}T23:59:59Z"^^xsd:dateTime'
+
+
+def label(var, out, langs=("el", "en")):
+    # Greek label if there is one, else English
+    parts = [f'OPTIONAL {{ {var} rdfs:label {out}_{l} . FILTER(lang({out}_{l}) = "{l}") }}' for l in langs]
+    return "\n  ".join(parts) + f'\n  BIND(COALESCE({", ".join(out + "_" + l for l in langs)}) AS {out})'
+
+
 def load_existing():
     questions, recent = set(), []
     for path in glob.glob(os.path.join(SRC, "*.txt")):
@@ -92,11 +117,37 @@ def load_existing():
     return questions, " ".join(recent)
 
 
+def when_text(d):
+    return f"τον {MONTHS[d.month - 1]} {d.year}"
+
+
+def day_text(d):
+    return f"{d.day} {MONTHS_GEN[d.month - 1]} {d.year}"
+
+
+def make_line(lvl, q, right, wrong, note, seen):
+    answers = [right] + list(wrong)
+    if norm(q) in seen or len({norm(a) for a in answers}) < 4 or any("|" in x for x in answers + [q, note]):
+        return None
+    seen.add(norm(q))
+    return "|".join([str(min(15, max(1, lvl))), "r", q, *answers, note])
+
+
+def usable(name):
+    return bool(name) and not re.match(r"^Q\d+$", name) and len(name) < 80
+
+
+def pick_wrong(pool, right, n=3):
+    pool = [x for x in dict.fromkeys(pool) if usable(x) and norm(x) != norm(right)]
+    return rng.sample(pool[:20], n) if len(pool) >= n else None
+
+
+# ---------------------------------------------------------------- deaths
+
 DEATHS = """
 SELECT ?p ?pLabel ?dod ?dob ?sl ?g ?occ ?occLabel ?occF ?cLabel WHERE {
   { SELECT ?p ?dod ?sl WHERE {
-      ?p wdt:P570 ?dod . hint:Prior hint:rangeSafe true .
-      FILTER(?dod >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?dod <= NOW())
+      ?p wdt:P570 ?dod . FILTER(?dod >= %(start)s && ?dod <= %(until)s)
       ?p wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
       %(extra)s
       ?p wdt:P31 wd:Q5 .
@@ -118,11 +169,10 @@ SELECT ?x ?xLabel WHERE {
 
 
 def recent_deaths():
-    start = TODAY - datetime.timedelta(days=DAYS)
     people = {}
     # everyone famous enough, plus Greeks and Cypriots with a lower bar
     for extra, minsl in (("", 30), ("?p wdt:P27 wd:Q41 .", 4), ("?p wdt:P27 wd:Q229 .", 4)):
-        for r in sparql(DEATHS % {"start": start, "minsl": minsl, "extra": extra}):
+        for r in sparql(DEATHS % {"start": since(DAYS), "until": UNTIL, "minsl": minsl, "extra": extra}):
             p = people.setdefault(qid(val(r, "p")), {
                 "name": val(r, "pLabel"), "dod": to_date(val(r, "dod")), "dob": to_date(val(r, "dob")),
                 "sl": int(val(r, "sl") or 0), "g": qid(val(r, "g")), "occ": {}, "countries": []})
@@ -139,95 +189,68 @@ def recent_deaths():
 
 def main_occupation(p):
     for word in PREFERRED:
-        for occ_id, label in p["occ"].items():
-            if label == word:
-                return occ_id, label
+        for occ_id, lab in p["occ"].items():
+            if lab == word:
+                return occ_id, lab
     return next(iter(p["occ"].items()))
 
 
 def similar_people(p, occ_id):
     year = p["dob"].year if p["dob"] else p["dod"].year - 75
     rows = sparql(SIMILAR % {"occ": occ_id, "g": p["g"], "y0": year - 15, "y1": year + 15})
-    names = []
-    for r in rows:
-        n = val(r, "xLabel")
-        if is_greek(n) and norm(n) != norm(p["name"]) and n not in names:
-            names.append(n)
-    return names
+    return [val(r, "xLabel") for r in rows if is_greek(val(r, "xLabel"))]
 
 
-def level(p, base):
+def level(sl, base):
     # more Wikipedia editions = more famous = easier
-    sl = p["sl"]
-    bump = 0 if sl >= 120 else 2 if sl >= 70 else 4 if sl >= 40 else 6
-    return min(15, base + bump)
+    return base + (0 if sl >= 120 else 2 if sl >= 70 else 4 if sl >= 40 else 6)
 
 
-def questions_for(p, seen):
+def death_questions(p, seen):
     male = p["g"] == MALE
     article, who = ("ο", "Ποιος") if male else ("η", "Ποια")
     occ_id, occ = main_occupation(p)
-    when = f"τον {MONTHS[p['dod'].month - 1]} {p['dod'].year}"
+    when = when_text(p["dod"])
     age = None
     if p["dob"]:
         age = p["dod"].year - p["dob"].year - ((p["dod"].month, p["dod"].day) < (p["dob"].month, p["dob"].day))
     note = f"{article.capitalize()} {p['name']}"
     if p["countries"]:
         note += f" ({', '.join(p['countries'][:2])})"
-    note += f" πέθανε στις {p['dod'].day} {MONTHS_GEN[p['dod'].month - 1]} {p['dod'].year}"
-    note += f", σε ηλικία {age} ετών." if age else "."
+    note += f" πέθανε στις {day_text(p['dod'])}" + (f", σε ηλικία {age} ετών." if age else ".")
 
     out = []
-    others = similar_people(p, occ_id)
-    if len(others) >= 3:
+    wrong = pick_wrong(similar_people(p, occ_id), p["name"])
+    if wrong:
         q = f"{who} {occ} πέθανε {when}" + (f", σε ηλικία {age} ετών;" if age else ";")
-        out.append((level(p, 2), q, p["name"], rng.sample(others[:15], 3)))
+        out.append(make_line(level(p["sl"], 2), q, p["name"], wrong, note, seen))
     if age and 20 <= age <= 105:
         near = [age + d for d in (-11, -8, -6, -5, -4, 4, 5, 6, 8, 11) if 15 < age + d < 110]
         q = f"Σε ποια ηλικία πέθανε {article} {occ} {p['name']} {when};"
-        out.append((level(p, 8), q, str(age), [str(x) for x in rng.sample(near, 3)]))
+        out.append(make_line(level(p["sl"], 8), q, str(age), [str(x) for x in rng.sample(near, 3)], note, seen))
     if len(p["countries"]) == 1 and p["countries"][0] in COUNTRIES:
         c = p["countries"][0]
         q = f"Από ποια χώρα ήταν {article} {occ} {p['name']}, που πέθανε {when};"
-        out.append((level(p, 6), q, c, rng.sample([x for x in COUNTRIES if x != c], 3)))
-
-    lines = []
-    for lvl, q, right, wrong in out:
-        answers = [right] + wrong
-        if norm(q) in seen or len({norm(a) for a in answers}) < 4 or any("|" in x for x in answers + [q, note]):
-            continue
-        seen.add(norm(q))
-        lines.append("|".join([str(lvl), "r", q, *answers, note]))
-    return lines
+        out.append(make_line(level(p["sl"], 6), q, c, rng.sample([x for x in COUNTRIES if x != c], 3), note, seen))
+    return [l for l in out if l]
 
 
-def label_ok(s):
-    # Greek, or a short Latin name (teams/events often have no Greek label)
-    return bool(s) and not re.match(r"^Q\d+$", s) and len(s) < 90
+def deaths(seen, covered):
+    people = recent_deaths()
+    print(len(people), "recent deaths found")
+    out = []
+    for p in people[:12]:
+        if norm(p["name"]) not in covered:
+            out += death_questions(p, seen)
+    return out[:MAX_PER_KIND + 4]
 
 
-def when_text(d):
-    return f"τον {MONTHS[d.month - 1]} {d.year}"
-
-
-def line(lvl, q, right, wrong, note, seen):
-    answers = [right] + list(wrong)
-    if norm(q) in seen or len({norm(a) for a in answers}) < 4 or any("|" in x for x in answers + [q, note]):
-        return None
-    seen.add(norm(q))
-    return "|".join([str(min(15, max(1, lvl))), "r", q, *answers, note])
-
-
-def pick_wrong(pool, right, n=3):
-    pool = [x for x in dict.fromkeys(pool) if label_ok(x) and norm(x) != norm(right)]
-    return rng.sample(pool[:20], n) if len(pool) >= n else None
-
+# ---------------------------------------------------------------- politics
 
 POSTS = """
 SELECT ?p ?pLabel ?pos ?posLabel ?start ?psl WHERE {
   { SELECT ?p ?pos ?start ?psl WHERE {
-      ?st pq:P580 ?start . hint:Prior hint:rangeSafe true .
-      FILTER(?start >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?start <= NOW())
+      ?st pq:P580 ?start . FILTER(?start >= %(start)s && ?start <= %(until)s)
       ?st ps:P39 ?pos .
       ?p p:P39 ?st .
       ?pos %(scope)s .
@@ -237,30 +260,31 @@ SELECT ?p ?pLabel ?pos ?posLabel ?start ?psl WHERE {
   ?pos rdfs:label ?posLabel . FILTER(lang(?posLabel) = "el")
 }"""
 
-EARLIER_HOLDERS = """
-SELECT DISTINCT ?xLabel WHERE {
+HOLDERS = """
+SELECT DISTINCT ?xLabel ?sl WHERE {
   ?x p:P39/ps:P39 wd:%(pos)s ; wikibase:sitelinks ?sl .
   ?x rdfs:label ?xLabel . FILTER(lang(?xLabel) = "el")
 } ORDER BY DESC(?sl) LIMIT 40"""
 
 
 def politics(seen, covered):
-    start = TODAY - datetime.timedelta(days=WINDOW)
-    rows = sparql(POSTS % {"scope": "wdt:P1001 wd:Q41", "minsl": 1, "start": start}) + \
-           sparql(POSTS % {"scope": "wdt:P279 wd:Q2285706", "minsl": 25, "start": start}) + \
-           sparql(POSTS % {"scope": "wdt:P279 wd:Q48352", "minsl": 25, "start": start})
+    rows = []
+    for scope, minsl in (("wdt:P1001 wd:Q41", 1),          # any Greek post
+                         ("wdt:P279 wd:Q2285706", 25),     # heads of government
+                         ("wdt:P279 wd:Q48352", 25)):      # heads of state
+        rows += sparql(POSTS % {"scope": scope, "minsl": minsl, "start": since(WINDOW), "until": UNTIL})
     out, done = [], set()
     for r in sorted(rows, key=lambda r: -int(val(r, "psl") or 0)):
         who, post, d = val(r, "pLabel"), val(r, "posLabel"), to_date(val(r, "start"))
         if not d or post in done or norm(who) in covered:
             continue
         done.add(post)
-        wrong = pick_wrong([val(x, "xLabel") for x in sparql(EARLIER_HOLDERS % {"pos": qid(val(r, "pos"))})], who)
+        wrong = pick_wrong([val(x, "xLabel") for x in sparql(HOLDERS % {"pos": qid(val(r, "pos"))})], who)
         if not wrong:
             continue
         lvl = 4 if int(val(r, "psl") or 0) >= 60 else 7
-        l = line(lvl, f"Ποιος/ποια ανέλαβε {when_text(d)} τη θέση: {post};", who, wrong,
-                 f"{who}: {post} από {d.day} {MONTHS_GEN[d.month - 1]} {d.year}.", seen)
+        l = make_line(lvl, f"Ποιος/ποια ανέλαβε {when_text(d)} τη θέση: {post};", who, wrong,
+                      f"{who}: {post} από {day_text(d)}.", seen)
         if l:
             out.append(l)
         if len(out) >= MAX_PER_KIND:
@@ -268,118 +292,143 @@ def politics(seen, covered):
     return out
 
 
+# ---------------------------------------------------------------- sports, elections
+
 EVENTS = """
-SELECT ?e ?eLabel ?w ?wLabel ?date ?sl ?series ?cls ?kind WHERE {
+SELECT ?e ?eLabel ?w ?wLabel ?date ?sl ?series ?cls ?clsLabel WHERE {
   { SELECT ?e ?w ?date ?sl WHERE {
-      ?e wdt:P585 ?date . hint:Prior hint:rangeSafe true .
-      FILTER(?date >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?date <= NOW())
+      ?e wdt:P585 ?date . FILTER(?date >= %(start)s && ?date <= %(until)s)
       ?e wdt:%(prop)s ?w ; wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
-  } ORDER BY DESC(?sl) LIMIT 60 }
+  } ORDER BY DESC(?sl) LIMIT 80 }
   OPTIONAL { ?e wdt:P179 ?series }
-  OPTIONAL { ?e wdt:P31 ?cls }
-  BIND(EXISTS { ?e wdt:P31/wdt:P279? wd:Q40231 } AS ?kind)
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "el,en". ?e rdfs:label ?eLabel . ?w rdfs:label ?wLabel . }
+  OPTIONAL { ?e wdt:P31 ?cls . ?cls rdfs:label ?clsLabel . FILTER(lang(?clsLabel) = "en") }
+  %(elabel)s
+  %(wlabel)s
 }"""
 
-SAME_SERIES = """
-SELECT DISTINCT ?wLabel WHERE {
+TEAMS = """
+SELECT ?t ?tLabel WHERE {
+  wd:%(id)s wdt:P1923 ?t .
+  ?t rdfs:label ?tLabel . FILTER(lang(?tLabel) = "el")
+}"""
+
+SAME_KIND = """
+SELECT DISTINCT ?wLabel ?sl WHERE {
   ?o wdt:%(link)s wd:%(id)s ; wdt:%(prop)s ?w .
   ?w wikibase:sitelinks ?sl .
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "el,en". ?w rdfs:label ?wLabel . }
+  %(wlabel)s
 } ORDER BY DESC(?sl) LIMIT 40"""
 
 CANDIDATES = """
 SELECT DISTINCT ?cLabel WHERE {
   wd:%(id)s wdt:P726 ?c .
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "el,en". ?c rdfs:label ?cLabel . }
+  %(clabel)s
 } LIMIT 20"""
 
 
 def events(seen, covered):
-    # sports finals/races/tournaments and elections that have a winner on Wikidata
-    start = TODAY - datetime.timedelta(days=WINDOW)
-    rows = sparql(EVENTS % {"start": start, "prop": "P1346", "minsl": 3}) + \
-           sparql(EVENTS % {"start": start, "prop": "P991", "minsl": 3})
+    rows = []
+    for prop in ("P1346", "P991"):      # winner, successful candidate
+        rows += sparql(EVENTS % {"start": since(WINDOW), "until": UNTIL, "prop": prop, "minsl": 1,
+                                 "elabel": label("?e", "?eLabel"), "wlabel": label("?w", "?wLabel")})
     by_event = {}
     for r in rows:
-        e = by_event.setdefault(val(r, "e"), {"r": r, "winners": set(), "series": set(), "cls": set()})
+        e = by_event.setdefault(qid(val(r, "e")), {"r": r, "winners": set(), "series": set(), "cls": set(), "election": False})
         e["winners"].add(val(r, "wLabel"))
-        if val(r, "series"): e["series"].add(qid(val(r, "series")))
-        if val(r, "cls"): e["cls"].add(qid(val(r, "cls")))
+        if val(r, "series"):
+            e["series"].add(qid(val(r, "series")))
+        if val(r, "cls"):
+            e["cls"].add(qid(val(r, "cls")))
+        if "election" in val(r, "clsLabel").lower():
+            e["election"] = True
     out = []
-    for uri, e in sorted(by_event.items(), key=lambda kv: -int(val(kv[1]["r"], "sl") or 0)):
+    for eid, e in sorted(by_event.items(), key=lambda kv: -int(val(kv[1]["r"], "sl") or 0)):
         r = e["r"]
-        if len(e["winners"]) != 1:
+        win, d, sl = val(r, "wLabel"), to_date(val(r, "date")), int(val(r, "sl") or 0)
+        if len(e["winners"]) != 1 or not d or not usable(win) or norm(win) in covered:
             continue
-        win, ev, d = val(r, "wLabel"), val(r, "eLabel"), to_date(val(r, "date"))
-        if not d or not label_ok(win) or not label_ok(ev) or norm(win) in covered:
-            continue
-        election = val(r, "kind") == "true"
-        pool = []
-        if election:
-            pool = [val(x, "cLabel") for x in sparql(CANDIDATES % {"id": qid(uri)})]
-        for sid in list(e["series"])[:1]:
-            pool += [val(x, "wLabel") for x in sparql(SAME_SERIES % {"link": "P179", "id": sid, "prop": "P1346"})]
-        if len(pool) < 4:
-            for cid in list(e["cls"])[:1]:
-                pool += [val(x, "wLabel") for x in sparql(SAME_SERIES % {"link": "P31", "id": cid, "prop": "P1346"})]
-        wrong = pick_wrong(pool, win)
-        if not wrong:
-            continue
-        sl = int(val(r, "sl") or 0)
-        lvl = (3 if sl >= 40 else 6 if sl >= 15 else 9) + (0 if election else 1)
-        q = (f"Ποιος/ποια κέρδισε τις εκλογές «{ev}» {when_text(d)};" if election
-             else f"«{ev}» ({MONTHS[d.month - 1]} {d.year}): ποιος ήταν ο νικητής;")
-        l = line(lvl, q, win, wrong, f"Νικητής: {win} ({d.day} {MONTHS_GEN[d.month - 1]} {d.year}).", seen)
+        teams = [val(x, "tLabel") for x in sparql(TEAMS % {"id": eid})] if not e["election"] else []
+        if len(teams) == 2 and win in teams:
+            # a match: "Ελλάδα – Σερβία"; answers are both teams, a draw and one more team
+            other = teams[1 - teams.index(win)]
+            pool = []
+            for c in list(e["cls"])[:1]:
+                pool = [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": "P31", "id": c, "prop": "P1346",
+                                                                       "wlabel": label("?w", "?wLabel", ("el",))})]
+            extra = pick_wrong([x for x in pool if x != other], win, 1) or ["Καμία από τις δύο"]
+            q = f"Ποιος νίκησε στον αγώνα {teams[0]} – {teams[1]} στις {day_text(d)};"
+            l = make_line(6 if "Ελλάδα" in teams else 8, q, win, [other, "Ισοπαλία", extra[0]],
+                          f"{teams[0]} – {teams[1]}: νίκη για {win} ({day_text(d)}).", seen)
+        else:
+            ev = val(r, "eLabel")
+            if not usable(ev):
+                continue
+            pool = []
+            if e["election"]:
+                pool = [val(x, "cLabel") for x in sparql(CANDIDATES % {"id": eid, "clabel": label("?c", "?cLabel")})]
+            for link, ids in (("P179", e["series"]), ("P31", e["cls"])):
+                if len(pool) < 4:
+                    for i in list(ids)[:1]:
+                        pool += [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": link, "id": i, "prop": "P1346",
+                                                                                "wlabel": label("?w", "?wLabel")})]
+            wrong = pick_wrong(pool, win)
+            if not wrong:
+                continue
+            lvl = (3 if sl >= 40 else 6 if sl >= 15 else 9) + (0 if e["election"] else 1)
+            q = (f"Ποιος/ποια κέρδισε τις εκλογές «{ev}» {when_text(d)};" if e["election"]
+                 else f"«{ev}» ({MONTHS[d.month - 1]} {d.year}): ποιος ήταν ο νικητής;")
+            l = make_line(lvl, q, win, wrong, f"Νικητής: {win} ({day_text(d)}).", seen)
         if l:
             out.append(l)
         if len(out) >= MAX_PER_KIND:
             break
-        time.sleep(1)
     return out
 
+
+# ---------------------------------------------------------------- awards
 
 AWARDS = """
 SELECT ?p ?pLabel ?a ?aLabel ?date ?asl WHERE {
   { SELECT ?p ?a ?date ?asl WHERE {
-      ?st pq:P585 ?date . hint:Prior hint:rangeSafe true .
-      FILTER(?date >= "%(start)sT00:00:00Z"^^xsd:dateTime && ?date <= NOW())
+      ?st pq:P585 ?date . FILTER(?date >= %(start)s && ?date <= %(until)s)
       ?st ps:P166 ?a .
       ?p p:P166 ?st .
       ?a wikibase:sitelinks ?asl . FILTER(?asl >= 15)
   } ORDER BY DESC(?asl) LIMIT 60 }
   ?a rdfs:label ?aLabel . FILTER(lang(?aLabel) = "el")
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "el,en". ?p rdfs:label ?pLabel . }
+  %(plabel)s
 }"""
 
 OTHER_WINNERS = """
-SELECT DISTINCT ?xLabel WHERE {
+SELECT DISTINCT ?xLabel ?sl WHERE {
   ?x wdt:P166 wd:%(a)s ; wikibase:sitelinks ?sl .
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "el,en". ?x rdfs:label ?xLabel . }
+  %(xlabel)s
 } ORDER BY DESC(?sl) LIMIT 40"""
 
 
 def awards(seen, covered):
-    start = TODAY - datetime.timedelta(days=WINDOW + 30)   # awards are often added late
-    rows = sparql(AWARDS % {"start": start})
+    # awards are often entered late, so look further back
+    rows = sparql(AWARDS % {"start": since(WINDOW + 30), "until": UNTIL, "plabel": label("?p", "?pLabel")})
     out, done = [], set()
     for r in rows:
         who, aw, d = val(r, "pLabel"), val(r, "aLabel"), to_date(val(r, "date"))
-        if not d or aw in done or not label_ok(who) or norm(who) in covered:
+        if not d or aw in done or not usable(who) or norm(who) in covered:
             continue
         done.add(aw)
-        wrong = pick_wrong([val(x, "xLabel") for x in sparql(OTHER_WINNERS % {"a": qid(val(r, "a"))})], who)
+        others = sparql(OTHER_WINNERS % {"a": qid(val(r, "a")), "xlabel": label("?x", "?xLabel")})
+        wrong = pick_wrong([val(x, "xLabel") for x in others], who)
         if not wrong:
             continue
         lvl = 5 if int(val(r, "asl") or 0) >= 60 else 9
-        l = line(lvl, f"Ποιος/ποια τιμήθηκε με «{aw}» το {d.year};", who, wrong, f"{who}: {aw}, {d.year}.", seen)
+        l = make_line(lvl, f"Ποιος/ποια τιμήθηκε με «{aw}» το {d.year};", who, wrong, f"{who}: {aw}, {d.year}.", seen)
         if l:
             out.append(l)
         if len(out) >= MAX_PER_KIND:
             break
-        time.sleep(1)
     return out
 
+
+# ----------------------------------------------------------------
 
 def main():
     if os.path.exists(OUT):
@@ -387,26 +436,15 @@ def main():
         return
     seen, covered = load_existing()
     lines = []
-
-    people = recent_deaths()
-    print(len(people), "recent deaths found")
-    deaths = []
-    for p in people[:12]:
-        if norm(p["name"]) in covered:
-            continue
-        deaths += questions_for(p, seen)
-        time.sleep(1)
-    lines += deaths[:MAX_PER_KIND + 4]
-
-    for name, fn in (("politics", politics), ("events", events), ("awards", awards)):
+    for name, fn in (("deaths", deaths), ("politics", politics), ("sports/elections", events), ("awards", awards)):
+        print("==", name)
         try:
             got = fn(seen, covered)
         except Exception as e:
             print(name, "failed:", e)
             got = []
-        print(name + ":", len(got))
+        print(name + ":", len(got), "questions")
         lines += got
-
     if not lines:
         print("nothing new")
         return
@@ -418,6 +456,7 @@ def main():
     print(len(lines), "questions ->", os.path.basename(OUT))
     for l in lines:
         print("  ", l)
+
 
 if __name__ == "__main__":
     try:
