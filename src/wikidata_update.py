@@ -138,7 +138,9 @@ def usable(name):
 
 
 def pick_wrong(pool, right, n=3):
-    pool = [x for x in dict.fromkeys(pool) if usable(x) and norm(x) != norm(right)]
+    # same kind of name as the right answer: all Greek or all Latin script
+    pool = [x for x in dict.fromkeys(pool)
+            if usable(x) and norm(x) != norm(right) and is_greek(x) == is_greek(right)]
     return rng.sample(pool[:20], n) if len(pool) >= n else None
 
 
@@ -295,11 +297,12 @@ def politics(seen, covered):
 # ---------------------------------------------------------------- sports, elections
 
 EVENTS = """
-SELECT ?e ?eLabel ?w ?wLabel ?date ?sl ?series ?cls ?clsLabel WHERE {
+SELECT ?e ?eLabel ?w ?wLabel ?wt ?date ?sl ?series ?cls ?clsLabel WHERE {
   { SELECT ?e ?w ?date ?sl WHERE {
       ?e wdt:P585 ?date . FILTER(?date >= %(start)s && ?date <= %(until)s)
       ?e wdt:%(prop)s ?w ; wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
   } ORDER BY DESC(?sl) LIMIT 80 }
+  OPTIONAL { ?w wdt:P31 ?wt }
   OPTIONAL { ?e wdt:P179 ?series }
   OPTIONAL { ?e wdt:P31 ?cls . ?cls rdfs:label ?clsLabel . FILTER(lang(?clsLabel) = "en") }
   %(elabel)s
@@ -315,7 +318,7 @@ SELECT ?t ?tLabel WHERE {
 SAME_KIND = """
 SELECT DISTINCT ?wLabel ?sl WHERE {
   ?o wdt:%(link)s wd:%(id)s ; wdt:%(prop)s ?w .
-  ?w wikibase:sitelinks ?sl .
+  ?w wdt:P31 wd:%(wt)s ; wikibase:sitelinks ?sl .
   %(wlabel)s
 } ORDER BY DESC(?sl) LIMIT 40"""
 
@@ -333,27 +336,40 @@ def events(seen, covered):
                                  "elabel": label("?e", "?eLabel"), "wlabel": label("?w", "?wLabel")})
     by_event = {}
     for r in rows:
-        e = by_event.setdefault(qid(val(r, "e")), {"r": r, "winners": set(), "series": set(), "cls": set(), "election": False})
+        e = by_event.setdefault(qid(val(r, "e")), {"r": r, "winners": set(), "series": set(), "cls": set(),
+                                                    "wt": set(), "election": False, "teams": []})
         e["winners"].add(val(r, "wLabel"))
+        if val(r, "wt"):
+            e["wt"].add(qid(val(r, "wt")))
         if val(r, "series"):
             e["series"].add(qid(val(r, "series")))
         if val(r, "cls"):
             e["cls"].add(qid(val(r, "cls")))
         if "election" in val(r, "clsLabel").lower():
             e["election"] = True
+    # keep events with one winner, look up the two sides of matches, Greek ones first
+    cands = []
+    for eid, e in by_event.items():
+        if len(e["winners"]) != 1 or not e["wt"]:
+            continue
+        if not e["election"]:
+            e["teams"] = [val(x, "tLabel") for x in sparql(TEAMS % {"id": eid})]
+        greek = "Ελλάδα" in e["teams"] or "Κύπρος" in e["teams"] or "Ελλάδ" in val(e["r"], "eLabel")
+        cands.append((not greek, -int(val(e["r"], "sl") or 0), eid, e))
     out = []
-    for eid, e in sorted(by_event.items(), key=lambda kv: -int(val(kv[1]["r"], "sl") or 0)):
+    for _, _, eid, e in sorted(cands, key=lambda c: c[:2]):
         r = e["r"]
         win, d, sl = val(r, "wLabel"), to_date(val(r, "date")), int(val(r, "sl") or 0)
-        if len(e["winners"]) != 1 or not d or not usable(win) or norm(win) in covered:
+        wt = sorted(e["wt"])[0]
+        if not d or not usable(win) or norm(win) in covered:
             continue
-        teams = [val(x, "tLabel") for x in sparql(TEAMS % {"id": eid})] if not e["election"] else []
+        teams = e["teams"]
         if len(teams) == 2 and win in teams:
             # a match: "Ελλάδα – Σερβία"; answers are both teams, a draw and one more team
             other = teams[1 - teams.index(win)]
             pool = []
             for c in list(e["cls"])[:1]:
-                pool = [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": "P31", "id": c, "prop": "P1346",
+                pool = [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": "P31", "id": c, "prop": "P1346", "wt": wt,
                                                                        "wlabel": label("?w", "?wLabel", ("el",))})]
             extra = pick_wrong([x for x in pool if x != other], win, 1) or ["Καμία από τις δύο"]
             q = f"Ποιος νίκησε στον αγώνα {teams[0]} – {teams[1]} στις {day_text(d)};"
@@ -361,7 +377,7 @@ def events(seen, covered):
                           f"{teams[0]} – {teams[1]}: νίκη για {win} ({day_text(d)}).", seen)
         else:
             ev = val(r, "eLabel")
-            if not usable(ev):
+            if not usable(ev) or not is_greek(ev):      # skip events with no Greek name
                 continue
             pool = []
             if e["election"]:
@@ -369,7 +385,7 @@ def events(seen, covered):
             for link, ids in (("P179", e["series"]), ("P31", e["cls"])):
                 if len(pool) < 4:
                     for i in list(ids)[:1]:
-                        pool += [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": link, "id": i, "prop": "P1346",
+                        pool += [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": link, "id": i, "prop": "P1346", "wt": wt,
                                                                                 "wlabel": label("?w", "?wLabel")})]
             wrong = pick_wrong(pool, win)
             if not wrong:
@@ -392,8 +408,8 @@ SELECT ?p ?pLabel ?a ?aLabel ?date ?asl WHERE {
   { SELECT ?p ?a ?date ?asl WHERE {
       ?st pq:P585 ?date . FILTER(?date >= %(start)s && ?date <= %(until)s)
       ?st ps:P166 ?a .
-      ?p p:P166 ?st .
-      ?a wikibase:sitelinks ?asl . FILTER(?asl >= 15)
+      ?p p:P166 ?st ; wikibase:sitelinks ?psl . FILTER(?psl >= 20)
+      ?a wikibase:sitelinks ?asl . FILTER(?asl >= 25)
   } ORDER BY DESC(?asl) LIMIT 60 }
   ?a rdfs:label ?aLabel . FILTER(lang(?aLabel) = "el")
   %(plabel)s
@@ -412,7 +428,7 @@ def awards(seen, covered):
     out, done = [], set()
     for r in rows:
         who, aw, d = val(r, "pLabel"), val(r, "aLabel"), to_date(val(r, "date"))
-        if not d or aw in done or not usable(who) or norm(who) in covered:
+        if not d or aw in done or not usable(who) or norm(who) in covered or "πολίτης" in aw:
             continue
         done.add(aw)
         others = sparql(OTHER_WINNERS % {"a": qid(val(r, "a")), "xlabel": label("?x", "?xLabel")})
