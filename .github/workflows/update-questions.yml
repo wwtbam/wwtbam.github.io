@@ -3,6 +3,7 @@ name: Update questions
 on:
   schedule:
     - cron: "47 4 * * *"   # 06:47 Athens (winter time)
+    - cron: "23 15 * * *"  # 17:23 Athens, backup if the morning run was skipped
   workflow_dispatch:
     inputs:
       dry_run:
