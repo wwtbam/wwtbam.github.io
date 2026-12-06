@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "47 4 * * *"   # 06:47 Athens (winter time)
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the questions, don't commit"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,9 +27,12 @@ jobs:
           python-version: "3.12"
 
       - name: Fetch new questions
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: python3 src/wikidata_update.py
 
       - name: Build
+        if: ${{ !inputs.dry_run }}
         run: |
           if ! python3 src/build.py; then
             echo "build failed, dropping today's file"
@@ -33,6 +41,7 @@ jobs:
           fi
 
       - name: Commit and release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
