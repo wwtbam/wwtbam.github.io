@@ -310,9 +310,11 @@ SELECT ?e ?eLabel ?w ?wLabel ?wt ?date ?sl ?series ?cls ?clsLabel WHERE {
 }"""
 
 TEAMS = """
-SELECT ?t ?tLabel WHERE {
+SELECT ?t ?tLabel ?tsl ?home WHERE {
   wd:%(id)s wdt:P1923 ?t .
   ?t rdfs:label ?tLabel . FILTER(lang(?tLabel) = "el")
+  ?t wikibase:sitelinks ?tsl .
+  BIND(EXISTS { ?t wdt:P17 ?c . FILTER(?c = wd:Q41 || ?c = wd:Q229) } AS ?home)
 }"""
 
 SAME_KIND = """
@@ -352,9 +354,14 @@ def events(seen, covered):
     for eid, e in by_event.items():
         if len(e["winners"]) != 1 or not e["wt"]:
             continue
+        greek = "Ελλάδ" in val(e["r"], "eLabel")
         if not e["election"]:
-            e["teams"] = [val(x, "tLabel") for x in sparql(TEAMS % {"id": eid})]
-        greek = "Ελλάδα" in e["teams"] or "Κύπρος" in e["teams"] or "Ελλάδ" in val(e["r"], "eLabel")
+            rows = sparql(TEAMS % {"id": eid})
+            e["teams"] = [val(x, "tLabel") for x in rows]
+            greek = greek or any(val(x, "home") == "true" for x in rows) or "Ελλάδα" in e["teams"] or "Κύπρος" in e["teams"]
+            # matches only if Greek/Cypriot, or both sides are big names (national teams, top clubs)
+            if len(rows) == 2 and not greek and min(int(val(x, "tsl") or 0) for x in rows) < 40:
+                continue
         cands.append((not greek, -int(val(e["r"], "sl") or 0), eid, e))
     out = []
     for _, _, eid, e in sorted(cands, key=lambda c: c[:2]):
