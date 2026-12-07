@@ -809,8 +809,13 @@ const tierOf = lvl => lvl<5?1:lvl<10?2:3;
 // Never show the same question twice. Seen questions are stored by a hash of
 // the text so the list survives new questions being added. Try the current
 // level first, then the nearest ones; start over only when all are used up.
+// Difficulty per step, shaped like the TV show: an easy, almost playful start,
+// a clear step up after each safe haven (500 € and 5.000 €), and the last
+// questions from the hardest level of the bank.
+//            100 200 300 400 500 | 1k 2k 3k 4k 5k | 10k 15k 20k 30k 100k
+const CURVE = [  1,  1,  2,  3,  4,   6,  7,  8,  9, 10,   12, 13, 14, 15, 15 ];
 function pickQuestion(lvl){
-  const L = Math.min(15, lvl+2), cats = MODES[mode];   // one level harder than the step you're on
+  const L = CURVE[lvl], cats = MODES[mode];
   const seen = new Set(store.get("seen2",[]));
   const order = [L]; for(let k=1;k<15;k++){ if(L-k>=1) order.push(L-k); if(L+k<=15) order.push(L+k); }
   const pick = ok => {
