@@ -21,6 +21,8 @@ def norm(t):
 
 questions, seen, errors = [], {}, []
 for path in sorted(glob.glob(os.path.join(SRC, "*.txt"))):
+    if path.endswith("stories.txt"):
+        continue
     for n, line in enumerate(open(path, encoding="utf-8"), 1):
         line = line.strip()
         if not line or line.startswith("#"):
@@ -44,6 +46,23 @@ for path in sorted(glob.glob(os.path.join(SRC, "*.txt"))):
         seen[key] = where
         questions.append({"c": CATS[cat], "d": int(lvl), "q": q, "a": answers, "e": expl})
 
+# stories.txt: question|story, a few sentences shown after the answer
+stories = {}
+spath = os.path.join(SRC, "stories.txt")
+if os.path.exists(spath):
+    for n, line in enumerate(open(spath, encoding="utf-8"), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        q, _, story = line.partition("|")
+        if not story.strip() or norm(q) not in seen:
+            errors.append(f"stories.txt:{n}: no such question or empty story")
+            continue
+        stories[norm(q)] = story.strip()
+for q in questions:
+    if norm(q["q"]) in stories:
+        q["s"] = stories[norm(q["q"])]
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)
@@ -58,4 +77,4 @@ with open(os.path.join(SRC, "..", "questions.js"), "w", encoding="utf-8") as out
 
 levels = Counter(q["d"] for q in questions)
 cats = Counter(q["c"] for q in questions)
-print(len(questions), "questions |", dict(sorted(levels.items())), "|", dict(cats))
+print(len(questions), "questions,", len(stories), "stories |", dict(sorted(levels.items())), "|", dict(cats))

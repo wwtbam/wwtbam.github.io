@@ -370,6 +370,12 @@ body.castrx #home .card,body.castrx .credits{display:none}
   box-shadow:0 8px 30px rgba(0,0,0,.45);animation:fade-up .25s ease-out}
 .htip::after{content:"";position:absolute;left:50%;margin-left:-8px;bottom:-7px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
 .htip svg{width:20px;height:20px;flex:none;fill:#7a4cff}
+/* after the answer: a few lines about it */
+.htip.story{flex-direction:column;align-items:stretch;gap:4px;max-width:min(680px,96%);padding:12px 18px 13px;
+  font-size:15.5px;font-weight:500;line-height:1.42;border-left:5px solid #f5b400;text-align:left}
+.htip.story svg{display:none}
+.htip.story::before{content:"Η ιστορία της απάντησης";font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7a4cff}
+.htip.story.bad{border-left-color:#e0413a}
 .tipbtn{flex:none;margin-left:4px;padding:6px 12px;border-radius:999px;background:#1a1040;color:#fff;font-weight:700;font-size:13px}
 .after{display:none!important}
 
@@ -809,11 +815,11 @@ const tierOf = lvl => lvl<5?1:lvl<10?2:3;
 // Never show the same question twice. Seen questions are stored by a hash of
 // the text so the list survives new questions being added. Try the current
 // level first, then the nearest ones; start over only when all are used up.
-// Difficulty per step, shaped like the TV show: an easy, almost playful start,
+// Difficulty per step, shaped like the TV show: a quick but not trivial start,
 // a clear step up after each safe haven (500 € and 5.000 €), and the last
 // questions from the hardest level of the bank.
 //            100 200 300 400 500 | 1k 2k 3k 4k 5k | 10k 15k 20k 30k 100k
-const CURVE = [  1,  1,  2,  3,  4,   6,  7,  8,  9, 10,   12, 13, 14, 15, 15 ];
+const CURVE = [  2,  3,  4,  5,  6,   8,  9, 10, 11, 12,   13, 14, 15, 15, 15 ];
 function pickQuestion(lvl){
   const L = CURVE[lvl], cats = MODES[mode];
   const seen = new Set(store.get("seen2",[]));
@@ -940,8 +946,9 @@ const HOST_YES = ["Χμμ… λογικό αυτό που σκέφτεσαι.", 
   "Ωραία σκέψη. Εσύ αποφασίζεις όμως.", "Εντάξει… φαίνεται να το ξέρεις."];
 const HOST_NO = ["Είσαι σίγουρος; Μη βιάζεσαι…", "Χμμ… εγώ θα το ξανασκεφτόμουν.", "Υπάρχουν κι άλλες τρεις απαντήσεις, να ξέρεις.",
   "Το πρώτο που σου ήρθε στο μυαλό; Σκέψου το λίγο.", "Πολλοί θα έλεγαν το ίδιο… δεν σημαίνει ότι είναι σωστό."];
-function say(text, btn, onBtn){
+function say(text, btn, onBtn, cls){
   const tip=$("#hostTip"), b=$("#tipBtn");
+  tip.className="htip"+(cls?" "+cls:"");
   if(!text){ tip.classList.add("hidden"); return; }
   tip.querySelector("span").textContent=text;
   b.classList.toggle("hidden", !btn); if(btn){ b.textContent=btn; b.onclick=onBtn; }
@@ -965,6 +972,15 @@ function lockIn(){
   setTimeout(()=>reveal(G.sel), wait);
 }
 
+// The few lines about the answer, and how long to leave them up
+function storyOf(q){ return q.s || q.e || ""; }
+function readTime(t){ return Math.min(12000, 1500 + t.length*45); }
+function tellStory(q, right, delay){
+  const t=storyOf(q); if(!t) return 0;
+  setTimeout(()=>{ if(G.q===q && G.locked) say(t, null, null, "story"+(right?"":" bad")); }, delay);
+  return readTime(t);
+}
+
 function reveal(sel){
   clearInterval(timerId);
   const okIdx = G.opts.findIndex(o=>o.ok), btns=[...document.querySelectorAll(".ans")];
@@ -981,12 +997,13 @@ function reveal(sel){
     safe ? sfx.safe() : sfx.ok();
     if(safe && navigator.vibrate) navigator.vibrate([60,40,120]);
     setTimeout(()=>prizeBand(PRIZES[G.lvl], safe), safe?650:500);
-    autoNext("Επόμενη ερώτηση", ()=>{ G.lvl++; nextQuestion(); }, safe?5200:4200);
+    const at = safe?2700:2500;
+    autoNext("Επόμενη ερώτηση", ()=>{ G.lvl++; nextQuestion(); }, Math.max(safe?5200:4200, at + tellStory(G.q, true, at)));
   }else{
     sfx.bad();
     if(sel>=0) btns[sel].classList.add("bad");
     setTimeout(()=>overlay("prize lose", `<div class="band"><small>Λάθος απάντηση · κερδίζεις</small><b>${fmt(safeAmount())}</b></div>`, 2200), 1300);
-    autoNext("Αποτελέσματα", ()=>endGame("wrong"), 4600);
+    autoNext("Αποτελέσματα", ()=>endGame("wrong"), Math.max(4600, 3600 + tellStory(G.q, false, 3600)));
   }
 }
 
@@ -1184,8 +1201,9 @@ function swapReveal(i){
   const right = i===okIdx;
   if(!right) btns[i].classList.add("bad");
   right ? sfx.ok() : sfx.bad();
-  say(right ? "Θα ήταν σωστό! Πάμε στη νέα ερώτηση." : `Θα ήταν λάθος, η σωστή ήταν η ${LET[okIdx]}. Πάμε στη νέα ερώτηση.`);
-  autoNext("Νέα ερώτηση", ()=>nextQuestion(true));
+  const t=storyOf(G.q);
+  say((right ? "Θα ήταν σωστό! " : `Θα ήταν λάθος, η σωστή ήταν η ${LET[okIdx]}. `) + t, null, null, t?"story"+(right?"":" bad"):"");
+  autoNext("Νέα ερώτηση", ()=>nextQuestion(true), Math.max(3500, readTime(t)+1500));
 }
 
 // After a right answer the game moves on by itself; the button skips the wait.
@@ -1216,7 +1234,7 @@ function renderStudy(){
   const dn = l => `Επίπεδο ${l} · ${fmt(PRIZES[l-1])}`;
   $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}"><div class="rl">${CAT[q.c]} · ${dn(q.d)}</div>
     <div class="rq">${esc(q.q)}</div><div class="rl" style="margin-top:4px">${shuffle(q.a.slice()).map(esc).join(" · ")}</div>
-    <div class="ra"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>${esc(q.a[0])}</div><div class="re">${esc(q.e||"")}</div><button class="show">Δείξε απάντηση</button></div>`).join("");
+    <div class="ra"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>${esc(q.a[0])}</div><div class="re">${esc(q.s||q.e||"")}</div><button class="show">Δείξε απάντηση</button></div>`).join("");
   document.querySelectorAll("#studyList .show").forEach(b=>b.onclick=()=>b.parentElement.classList.remove("hideans"));
   $("#btnRevealAll").textContent = revealAll ? "Απόκρυψη απαντήσεων" : "Εμφάνιση απαντήσεων";
 }
