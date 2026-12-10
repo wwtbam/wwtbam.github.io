@@ -62,9 +62,11 @@ if os.path.exists(spath):
         if not line or line.startswith("#"):
             continue
         q, _, story = line.partition("|")
-        if not story.strip() or norm(q) not in seen:
-            errors.append(f"stories.txt:{n}: no such question or empty story")
+        if not story.strip():
+            errors.append(f"stories.txt:{n}: empty story")
             continue
+        if norm(q) not in seen:
+            continue        # its question was retired
         stories[norm(q)] = story.strip()
 for q in questions:
     if norm(q["q"]) in stories:
