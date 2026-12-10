@@ -29,6 +29,15 @@ python3 src/build.py
 ```
 
 checks the files (field count, duplicate answers, duplicate questions) and writes `questions.js`.
+It also warns when the right answer stands out (brackets only on it, or much longer
+than the others).
+
+Most general-knowledge questions (`src/30_bank.txt`) come from fact tables in
+`src/data/`: countries, elements, islands, books and films, people, winners by year,
+and lists of questions whose wrong answers are drawn from a pool of the same kind.
+After changing a table run `python3 src/gen_bank.py`, then `build.py`. The generator
+drops any question where the right answer is much longer than the others or where
+the question already contains the answer.
 
 ## Daily update
 
