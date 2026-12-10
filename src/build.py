@@ -19,7 +19,7 @@ def norm(t):
     return re.sub(r"\W+", " ", t).strip()
 
 
-questions, seen, errors = [], {}, []
+questions, seen, errors, warnings = [], {}, [], []
 for path in sorted(glob.glob(os.path.join(SRC, "*.txt"))):
     if path.endswith("stories.txt"):
         continue
@@ -39,6 +39,13 @@ for path in sorted(glob.glob(os.path.join(SRC, "*.txt"))):
         if not all(answers) or len({norm(a) for a in answers}) != 4:
             errors.append(f"{where}: empty or duplicate answers")
             continue
+        # the right answer must not stand out: no extra brackets only on it,
+        # and not much longer than all the wrong ones
+        right, wrong = answers[0], answers[1:]
+        if "(" in right and not any("(" in w for w in wrong):
+            warnings.append(f"{where}: only the right answer has brackets")
+        if len(right) > 1.6 * max(map(len, wrong)) and len(right) - max(map(len, wrong)) >= 10:
+            warnings.append(f"{where}: the right answer is much longer than the others")
         key = norm(q)
         if key in seen:
             errors.append(f"{where}: duplicate of {seen[key]}")
@@ -63,6 +70,8 @@ for q in questions:
     if norm(q["q"]) in stories:
         q["s"] = stories[norm(q["q"])]
 
+for w in warnings:
+    print("warning:", w, file=sys.stderr)
 if errors:
     print("\n".join(errors))
     sys.exit(1)
