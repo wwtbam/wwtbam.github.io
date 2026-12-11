@@ -4,6 +4,7 @@ const $ = s => document.querySelector(s);
 const PRIZES = [100,200,300,400,500,1000,2000,3000,4000,5000,10000,15000,20000,30000,100000];
 const SAFE = [4, 9];                      // 500 € και 5.000 € (ελληνική εκδοχή)
 const LET = ["Α","Β","Γ","Δ"];
+const num = n => n.toLocaleString("el-GR");
 const CAT = {recent:"Επικαιρότητα 2025–26", past:"Επικαιρότητα 2015–24", weird:"Ιδιαίτερη ερώτηση"};
 const MODES = {mix:["recent","past","weird"], news:["recent","past"], recent:["recent"], weird:["weird"]};
 const fmt = n => n.toLocaleString("el-GR") + " €";
@@ -278,7 +279,7 @@ function renderHome(){
   $("#btnStart").textContent = sv ? "Νέο παιχνίδι" : "Ξεκίνα το παιχνίδι";
   const st = store.get("stats",{games:0,best:0,millions:0});
   const counts = {recent:0,past:0,weird:0}; QUESTIONS.forEach(q=>counts[q.c]++);
-  $("#stats").innerHTML = `${QUESTIONS.length} ερωτήσεις: ${counts.recent} πρόσφατης επικαιρότητας, ${counts.past} παλαιότερης, ${counts.weird} ιδιαίτερες.` +
+  $("#stats").innerHTML = [`${num(QUESTIONS.length)} ερωτήσεις`, `${num(counts.recent)} επικαιρότητας 2025–26`, `${num(counts.past)} επικαιρότητας 2015–24`, `${num(counts.weird)} ιδιαίτερες`].map(t=>`<span>${t}</span>`).join(" · ") +
     (st.games? `<br>Παιχνίδια: ${st.games} · Καλύτερο: ${fmt(st.best)}${st.millions?` · Μεγάλα έπαθλα: ${st.millions}`:""}`:"");
 }
 
@@ -579,7 +580,7 @@ const FRIENDS = [
 function phone(){
   if(!G.lifelines.phone || G.locked || G.swapMode) return;
   G.paused=true;
-  modal(`<div class="tvhead">Τηλεφώνημα σε φίλο</div><p style="color:var(--muted);font-size:14px">Ποιον θα πάρεις τηλέφωνο;</p>
+  modal(`<div class="tvhead">Τηλεφώνημα σε φίλο</div><p class="mnote">Ποιον θα πάρεις τηλέφωνο;</p>
     <div class="phone-friends">${FRIENDS.map((f,i)=>`<button data-f="${i}">${f.n}<small>${f.d}</small></button>`).join("")}</div>
     <button class="btn no" data-cancel>Άκυρο</button>`);
   document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{ useLL("phone","llPhone"); closeModal(); G.paused=true;
@@ -687,7 +688,7 @@ function renderStudy(){
   const lv = +$("#studyLevel").value, term = $("#studySearch").value.trim().toLowerCase();
   const list = QUESTIONS.filter(q=>(studyF==="all"||q.c===studyF) && (!lv||q.d===lv) &&
     (!term || (q.q+" "+q.a.join(" ")).toLowerCase().includes(term))).slice().sort((a,b)=>a.d-b.d);
-  $("#studyCount").textContent = list.length + " ερωτήσεις";
+  $("#studyCount").textContent = num(list.length) + (list.length===1?" ερώτηση":" ερωτήσεις");
   const dn = l => `Επίπεδο ${l} · ${fmt(PRIZES[l-1])}`;
   $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}"><div class="rl">${CAT[q.c]} · ${dn(q.d)}</div>
     <div class="rq">${esc(q.q)}</div><div class="rl" style="margin-top:4px">${shuffle(q.a.slice()).map(esc).join(" · ")}</div>
@@ -785,7 +786,7 @@ function snapshot(){
   const cel=$("#celebrate"); if(cel){ st.win={t:cel.querySelector(".camt").textContent, go:cel.classList.contains("done")?rid(cel.querySelector(".cgo")):null}; return st; }
   if(!$("#modal").classList.contains("hidden")){
     const box=$("#modalBox");
-    st.modal={title:(box.querySelector(".tvhead,h2")||{}).textContent||"",
+    st.modal={title:(box.querySelector(".tvhead")||{}).textContent||"",
       text:[...box.querySelectorAll(".speech,.tvnote,p,#pt")].filter(shown).map(e=>e.textContent.trim()).join(" · "),
       bars:[...box.querySelectorAll(".bar span")].map(e=>e.textContent),
       btns:[...box.querySelectorAll("button")].filter(b=>shown(b) && !b.closest(".row")).map(b=>({id:rid(b), t:b.innerText.trim().replace(/\s+/g," ")}))};
@@ -948,8 +949,8 @@ $("#ladder").onclick=()=>{ if(window.innerWidth<=900) ladderOpen(false); };
 $("#ladderBack").onclick=()=>ladderOpen(false);
 $("#btnWalk").onclick=()=>{
   if(G.locked || !G.lvl) return; G.paused=true;
-  modal(`<h2>Αποχωρείς;</h2><p>Φεύγεις με <b style="color:var(--gold)">${fmt(PRIZES[G.lvl-1])}</b>.</p>
-    <div style="display:flex;gap:10px;justify-content:center"><button class="btn yes" id="wYes">Ναι, παίρνω τα χρήματα</button><button class="btn no" data-close>Συνεχίζω</button></div>`);
+  modal(`<div class="tvhead">Αποχωρείς;</div><p class="mtext">Φεύγεις με <b>${fmt(PRIZES[G.lvl-1])}</b>.</p>
+    <div class="tvrow"><button class="btn yes" id="wYes">Ναι, αποχωρώ</button><button class="btn no" data-close>Συνεχίζω</button></div>`);
   $("#wYes").onclick=()=>{ closeModal(); G.locked=true;
     G.log.push({q:G.q, sel:null, right:true, lvl:G.lvl, walked:true});
     const okIdx=G.opts.findIndex(o=>o.ok); document.querySelectorAll(".ans")[okIdx].classList.add("ok");

@@ -2,7 +2,7 @@
 // The app shell is cached on install, so the game opens instantly and works
 // with no signal. Every request still goes to the network first when it can,
 // with a short timeout; the cached copy is used when the network is slow or gone.
-const CACHE = "wwtbam-v2";
+const CACHE = "wwtbam-v3";
 const SHELL = ["./", "index.html", "app.js", "questions.js", "icon.svg", "app-icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {

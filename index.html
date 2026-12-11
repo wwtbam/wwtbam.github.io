@@ -24,6 +24,7 @@
   --gold:#ffa726; --gold2:#ffcc80; --line:#c8d2ff;
   --pill:#0b1a6b; --pill2:#13238a; --sel:#ff9800; --ok:#1fbf4a; --bad:#d6283a;
   --txt:#f4f6ff; --muted:#9fb0e8;
+  --edge:#5a4ac0; --edge2:#4a3aa8; --accent:#7a4cff; --ok2:#5ef28a; --bad2:#ff8a96;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{min-height:100%;background:var(--bg3)}
@@ -53,9 +54,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .card{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;text-align:left}
 .card label.h{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mode{padding:11px 10px;border-radius:10px;border:1px solid #4a3aa8;background:rgba(40,22,120,.55);font-size:14px;text-align:center;transition:.15s}
+.mode{padding:11px 10px;border-radius:10px;border:1px solid var(--edge2);background:rgba(40,22,120,.55);font-size:14px;text-align:center;transition:.15s}
 .mode small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
-.mode.on{border-color:var(--gold);background:rgba(245,197,66,.14);box-shadow:0 0 0 1px var(--gold) inset}
+.mode.on{border-color:var(--gold);background:rgba(255,167,38,.14);box-shadow:0 0 0 1px var(--gold) inset}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 .switch{width:44px;height:24px;border-radius:12px;background:#2e2170;position:relative;transition:.15s;flex:none}
 .switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
@@ -63,7 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .big{padding:14px;border-radius:999px;font-weight:700;font-size:17px;letter-spacing:.5px;
   background:linear-gradient(#ffc061,#f08a00);color:#1b0d00;box-shadow:0 4px 18px rgba(255,167,38,.4)}
 .big:active{transform:translateY(1px)}
-.ghost{padding:11px;border-radius:999px;border:1px solid #5a4ac0;font-size:14px;color:var(--txt);background:rgba(40,22,120,.4)}
+.ghost{padding:11px;border-radius:999px;border:1px solid var(--edge);font-size:14px;color:var(--txt);background:rgba(40,22,120,.4)}
 .stats{font-size:12.5px;color:var(--muted);text-align:center}
 
 /* game */
@@ -79,13 +80,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .ll.used::after{content:"";position:absolute;inset:-2px;border-radius:50%;
   background:linear-gradient(to top right,transparent 46%,var(--bad) 46%,var(--bad) 54%,transparent 54%)}
 .tools{display:flex;gap:8px;align-items:center}
-.icon-btn{padding:8px 12px;border-radius:999px;border:1px solid #5a4ac0;font-size:13px;background:rgba(40,22,120,.5)}
+.icon-btn{padding:8px 12px;border-radius:999px;border:1px solid var(--edge);font-size:13px;background:rgba(40,22,120,.5)}
 .icon-btn.walk{border-color:var(--gold);color:var(--gold2)}
 .ladder-toggle{display:none}
 
 .stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-top:12px}
 .meta{display:flex;justify-content:center;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
-.tag{padding:3px 10px;border-radius:999px;border:1px solid #4d3eb0;font-size:12px}
+.tag{padding:3px 10px;border-radius:999px;border:1px solid var(--edge2);font-size:12px}
 .timer{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-weight:800;font-size:22px;
   background:conic-gradient(var(--gold) var(--p,100%),#2a1a6a 0);position:relative}
 .timer::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg2)}
@@ -106,7 +107,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .ans .hex>div{padding:13px 32px;min-height:56px;display:flex;align-items:center;gap:10px;font-size:calc(clamp(17px,2vw,21px)*var(--fz,1));font-weight:600;text-wrap:pretty}
 .ans .let{color:var(--gold);font-weight:800;flex:none}
 
-.ans.sel .hex>div{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1a0d00}
+.ans.sel .hex>div{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1b0d00}
 .ans.sel .let{color:#fff}
 .ans.ok .hex>div{background:linear-gradient(#45e06e,#0f9a33 55%,#2bc552);color:#03200b}
 .ans.ok .let{color:#fff}
@@ -117,7 +118,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .ans:disabled{cursor:default}
 
 .confirm,.after{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
-  padding:12px 16px;border-radius:14px;background:rgba(14,6,52,.85);border:1px solid #4a3aa8}
+  padding:12px 16px;border-radius:14px;background:rgba(14,6,52,.85);border:1px solid var(--edge2)}
 .confirm{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;
   width:min(560px,calc(100% - 24px));flex-wrap:nowrap;justify-content:space-between;box-shadow:0 10px 40px rgba(0,0,0,.55);
   border-color:var(--gold);animation:cup .18s ease-out}
@@ -129,10 +130,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .main{padding-bottom:112px!important}
 @media (max-width:600px){.main{padding-bottom:128px!important}.confirm .btn{padding:10px 14px}}
 .btn{padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px}
-.btn.yes{background:var(--gold);color:#1b1300}.btn.no{border:1px solid #5566c0}
+.btn.yes{background:var(--gold);color:#1b0d00}.btn.no{border:1px solid var(--edge)}
 .after{flex-direction:column;text-align:center;gap:8px}
 .after .res{font-weight:800;font-size:17px}
-.after .res.ok{color:#5ef28a}.after .res.bad{color:#ff7a88}
+.after .res.ok{color:var(--ok2)}.after .res.bad{color:var(--bad2)}
 .after .exp{font-size:14px;color:#dbe2ff;line-height:1.45;max-width:640px}
 
 /* money ladder */
@@ -141,7 +142,7 @@ button,input,select,textarea{font-family:inherit}
 .ladder{width:250px;flex:none;padding:14px 12px;background:linear-gradient(#0d0538,#04021a);border-left:2px solid var(--line);display:flex;flex-direction:column}
 .ladder h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:8px}
 .ladder ol{list-style:none;display:flex;flex-direction:column-reverse;gap:2px;flex:1;justify-content:flex-end}
-.ladder li{display:flex;gap:12px;padding:5px 12px;border-radius:6px;font-size:15px;font-weight:600;color:#ffa726}
+.ladder li{display:flex;gap:12px;padding:5px 12px;border-radius:6px;font-size:15px;font-weight:600;color:var(--gold)}
 .ladder li .n{width:22px;text-align:right;color:#c99236;font-weight:500}
 .ladder li.safe{color:#fff}
 .ladder li.done{opacity:.55}
@@ -161,7 +162,7 @@ button,input,select,textarea{font-family:inherit}
 .blabels{display:flex;justify-content:space-around;gap:12px;font-weight:800;color:var(--gold)}
 .blabels span{flex:1}
 .phone-friends{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
-.phone-friends button{padding:10px;border:1px solid #5a4ac0;border-radius:10px;font-size:14px;background:rgba(40,22,120,.5)}
+.phone-friends button{padding:10px;border:1px solid var(--edge);border-radius:10px;font-size:14px;background:rgba(40,22,120,.5)}
 .phone-friends button small{display:block;color:var(--muted);font-size:11px}
 .speech{background:#fff;color:#111;border-radius:14px;padding:14px 16px;font-size:15.5px;line-height:1.45;text-align:left;position:relative;margin-top:10px;min-height:56px}
 .ptimer{font-size:40px;font-weight:800;color:var(--gold);margin:4px 0}
@@ -169,13 +170,13 @@ button,input,select,textarea{font-family:inherit}
 
 /* end + study */
 #end,#study{align-items:center;padding:24px 14px 40px;gap:16px}
-.win{font-size:clamp(34px,7vw,58px);font-weight:800;color:var(--gold);text-shadow:0 0 30px rgba(245,197,66,.4)}
+.win{font-size:clamp(34px,7vw,58px);font-weight:800;color:var(--gold);text-shadow:0 0 30px rgba(255,167,38,.4)}
 .endmsg{color:var(--muted);text-align:center;max-width:520px;line-height:1.5}
 .review{width:100%;max-width:760px;display:flex;flex-direction:column;gap:8px}
-.ritem{background:rgba(14,6,52,.8);border:1px solid #3a2c90;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
+.ritem{background:rgba(14,6,52,.8);border:1px solid var(--edge2);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
 .ritem .rq{font-weight:600}
-.ritem .ra{color:#5ef28a;margin-top:4px}
-.ritem .rx{color:#ff8a96}
+.ritem .ra{color:var(--ok2);margin-top:4px}
+.ritem .rx{color:var(--bad2)}
 .ritem .re{color:#c5cff5;margin-top:4px;font-size:13px}
 .ritem .rl{font-size:11.5px;color:var(--muted);margin-bottom:2px}
 .ritem.hideans .ra,.ritem.hideans .re{display:none}
@@ -183,11 +184,11 @@ button,input,select,textarea{font-family:inherit}
 .ritem:not(.hideans) .show{display:none}
 .studybar{width:100%;max-width:760px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 .studybar .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{padding:6px 12px;border-radius:999px;border:1px solid #4d3eb0;font-size:13px}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--edge2);font-size:13px}
 .chip.on{border-color:var(--gold);color:var(--gold2)}
 select.chip{background:#120748;color:inherit}
 .flash{position:fixed;inset:0;pointer-events:none;z-index:30;animation:fl 1.6s ease-out forwards}
-@keyframes fl{0%{background:rgba(245,197,66,.35)}100%{background:transparent}}
+@keyframes fl{0%{background:rgba(255,167,38,.35)}100%{background:transparent}}
 
 @media (max-width:900px){
   #game{flex-direction:column}
@@ -259,7 +260,7 @@ html,body,button{touch-action:manipulation}
 .tvpanel .bars{position:relative;height:200px}
 .tvpanel .bar i{width:70%;max-width:46px;height:0;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#bfe0ff,#3d7bff 60%,#1a3fc0);
   box-shadow:0 0 12px rgba(100,160,255,.6);transition:height .18s}
-.tvpanel .bar.settle i{transition:height .9s cubic-bezier(.2,1,.3,1);background:linear-gradient(180deg,#fff3c4,#ffa726 60%,#e07800);box-shadow:0 0 14px rgba(255,170,40,.7)}
+.tvpanel .bar.settle i{transition:height .9s cubic-bezier(.2,1,.3,1);background:linear-gradient(180deg,#fff3c4,var(--gold) 60%,#e07800);box-shadow:0 0 14px rgba(255,170,40,.7)}
 .tvpanel .bar span{color:#fff;font-variant-numeric:tabular-nums}
 .tvpanel .blabels{margin-top:6px}
 .tvnote{margin:12px 0 10px;color:var(--gold2);font-weight:700;letter-spacing:.5px}
@@ -268,7 +269,7 @@ html,body,button{touch-action:manipulation}
 .ring circle{fill:none;stroke-width:9}
 .ring .track{stroke:rgba(200,210,255,.18)}
 .ring .left{stroke:var(--gold);stroke-linecap:round;transition:stroke .3s}
-.ring .left.low{stroke:#ff5252}
+.ring .left.low{stroke:var(--bad2)}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums}
 
 /* question change */
@@ -310,7 +311,7 @@ html,body,button{touch-action:manipulation}
 .tvhelp ol{padding-left:20px;margin:6px 0}
 .tvrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 
-#vol,#bass,#fz{width:150px;accent-color:#ffa726}
+#vol,#bass,#fz{width:150px;accent-color:var(--gold)}
 
 /* phone: dim the game behind the money ladder; a tap anywhere closes it */
 .ladder-back{position:fixed;inset:0;z-index:14;background:rgba(4,2,26,.55);opacity:0;pointer-events:none;transition:opacity .25s}
@@ -320,7 +321,7 @@ html,body,button{touch-action:manipulation}
 
 /* Chromecast button */
 .castrow{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;border-radius:999px;border:1px solid var(--gold);color:var(--gold2);font-weight:700;cursor:pointer}
-.castrow google-cast-launcher{width:28px;height:28px;--connected-color:#ffa726;--disconnected-color:#ffd08a;display:inline-block}
+.castrow google-cast-launcher{width:28px;height:28px;--connected-color:var(--gold);--disconnected-color:#ffd08a;display:inline-block}
 .rstop{padding:6px 12px;font-size:12.5px}
 body.castrx #home .card,body.castrx .credits{display:none}
 
@@ -337,15 +338,15 @@ body.castrx #home .card,body.castrx .credits{display:none}
 .ra{display:flex;gap:12px;align-items:center;text-align:left;padding:16px 18px;border-radius:16px;font-size:17px;font-weight:600;
   border:2px solid var(--line);background:linear-gradient(180deg,#1c1460,#05031d 50%,#191157)}
 .ra i{font-style:normal;color:var(--gold);font-weight:800}
-.ra.sel{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1a0d00}.ra.sel i{color:#1a0d00}
+.ra.sel{background:linear-gradient(#ffb340,#e07800 55%,#ff9a1f);color:#1b0d00}.ra.sel i{color:#1b0d00}
 .ra.ok{background:var(--ok)}.ra.bad{background:var(--bad)}.ra.gone{visibility:hidden}
-.rbig{padding:16px;border-radius:999px;font-size:18px;font-weight:800;color:#1b1300;background:linear-gradient(180deg,#ffd27a,#ff9d1a 55%,#f08200)}
+.rbig{padding:16px;border-radius:999px;font-size:18px;font-weight:800;color:#1b0d00;background:linear-gradient(180deg,#ffd27a,#ff9d1a 55%,#f08200)}
 .rbtn{padding:12px 14px;border-radius:14px;font-size:15px;font-weight:600;border:1px solid rgba(160,150,255,.45);background:rgba(255,255,255,.06)}
 .rll{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rused{padding:12px 14px;border-radius:14px;font-size:15px;text-align:center;color:var(--muted);text-decoration:line-through;border:1px dashed rgba(160,150,255,.25)}
 .rwalk{border-color:var(--gold);color:var(--gold2)}
 .rconf{display:grid;gap:8px;text-align:center;font-weight:700;color:var(--gold2)}
-.rres{text-align:center;font-weight:800;font-size:18px;color:#ff8a8a}.rres.ok{color:#6ee07f}
+.rres{text-align:center;font-weight:800;font-size:18px;color:var(--bad2)}.rres.ok{color:var(--ok2)}
 .rtip{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:#fff;color:#1a1040;font-weight:600;text-align:center}
 .rtip .rbtn{background:#1a1040;color:#fff;border:0;padding:8px 14px}
 .rtitle{text-align:center;font-weight:800;font-size:18px;color:var(--gold2)}
@@ -372,13 +373,13 @@ body.castrx #home .card,body.castrx .credits{display:none}
   padding:9px 16px;border-radius:16px;background:#fff;color:#1a1040;font-size:14.5px;font-weight:600;line-height:1.3;
   box-shadow:0 8px 30px rgba(0,0,0,.45);animation:fade-up .25s ease-out}
 .htip::after{content:"";position:absolute;left:50%;margin-left:-8px;bottom:-7px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
-.htip svg{width:20px;height:20px;flex:none;fill:#7a4cff}
+.htip svg{width:20px;height:20px;flex:none;fill:var(--accent)}
 /* after the answer: a few lines about it */
 .htip.story{flex-direction:column;align-items:stretch;gap:4px;max-width:min(680px,96%);padding:12px 18px 13px;
-  font-size:15.5px;font-weight:500;line-height:1.42;border-left:5px solid #f5b400;text-align:left}
+  font-size:15.5px;font-weight:500;line-height:1.42;border-left:5px solid var(--gold);text-align:left}
 .htip.story svg{display:none}
-.htip.story::before{content:"Η ιστορία της απάντησης";font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7a4cff}
-.htip.story.bad{border-left-color:#e0413a}
+.htip.story::before{content:"Η ιστορία της απάντησης";font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.htip.story.bad{border-left-color:var(--bad)}
 .tipbtn{flex:none;margin-left:4px;padding:6px 12px;border-radius:999px;background:#1a1040;color:#fff;font-weight:700;font-size:13px}
 .after{display:none!important}
 
@@ -500,6 +501,21 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
   .hex>div{clip-path:none;border:2px solid CanvasText}
   .ans.sel .hex>div,.ans.ok .hex>div{border-width:4px}
 }
+
+/* one look for every window, button row and answer letter */
+.ans .let{min-width:1.4em}
+.mnote{color:var(--muted);font-size:14px;margin-bottom:4px}
+.mtext{font-size:16px;line-height:1.45;margin:4px 0 2px}
+.mtext b{color:var(--gold2)}
+.tvrow .btn{margin-top:14px}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btnrow .big,.btnrow .ghost{padding:12px 26px}
+.confirm .nw{white-space:nowrap}
+.btnrow .ghost{font-size:17px;font-weight:600}
+.chip{white-space:nowrap;background:rgba(40,22,120,.4)}
+.chip.search{flex:1;min-width:160px;font-size:16px;color:inherit;padding:8px 14px}
+@media (max-width:600px){.studybar .tools2{width:100%}.studybar .tools2 select{flex:1 1 100%}.studybar .tools2 button{flex:1}}
+.stats span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -520,7 +536,7 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
     <div class="modes" id="modes">
       <button class="mode on" data-m="mix">Μικτό<small>όλες οι κατηγορίες</small></button>
       <button class="mode" data-m="news">Μόνο επικαιρότητα<small>2015 – σήμερα</small></button>
-      <button class="mode" data-m="recent">Πρόσφατα<small>2025 – 2026</small></button>
+      <button class="mode" data-m="recent">Πρόσφατα<small>2025–26</small></button>
       <button class="mode" data-m="weird">Ιδιαίτερες<small>γενικές γνώσεις</small></button>
     </div>
     <div class="row"><span>Ήχοι</span><button class="switch on" id="swSound" aria-label="Ήχοι"></button></div>
@@ -567,7 +583,7 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
       <div class="question"><div class="hexwrap"><div class="hex"><div id="qText" role="heading" aria-level="2"></div></div></div></div>
       <div class="answers" id="answers" role="group" aria-label="Απαντήσεις"></div>
       <div class="confirm hidden" id="confirm" role="dialog" aria-live="polite">
-        <span class="ctext">Τελική απάντηση <b id="confLet"></b>;<small>ή πάτα ξανά την ίδια απάντηση</small></span>
+        <span class="ctext"><span class="nw">Τελική απάντηση <b id="confLet"></b>;</span><small>ή πάτα ξανά την ίδια απάντηση</small></span>
         <button class="btn no" id="btnNo">Άκυρο</button><button class="btn yes" id="btnYes">Κλείδωσε</button></div>
       <div class="after hidden" id="after">
         <div class="res" id="resTxt"></div>
@@ -589,9 +605,9 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
   <div class="brand small"><img src="icon.svg" alt="" class="brandicon"></div>
   <div class="win" id="winAmt"></div>
   <p class="endmsg" id="endMsg"></p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-    <button class="big" id="btnAgain" style="padding:12px 26px">Νέο παιχνίδι</button>
-    <button class="ghost" id="btnHome" style="padding:12px 22px">Αρχική</button>
+  <div class="btnrow">
+    <button class="big" id="btnAgain">Νέο παιχνίδι</button>
+    <button class="ghost" id="btnHome">Αρχική</button>
   </div>
   <div class="review" id="review"></div>
   <footer class="credits">
@@ -609,13 +625,13 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
       <button class="chip" data-f="past">2015–24</button>
       <button class="chip" data-f="weird">Ιδιαίτερες</button>
     </div>
-    <div style="display:flex;gap:6px">
+    <div class="chips tools2">
       <select class="chip" id="studyLevel" aria-label="Επίπεδο"></select>
       <button class="chip" id="btnRevealAll">Εμφάνιση απαντήσεων</button>
       <button class="chip" id="btnStudyBack"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Αρχική</button>
     </div>
   </div>
-  <div class="studybar"><input class="chip" id="studySearch" type="search" placeholder="Αναζήτηση…" style="flex:1;min-width:160px;font-size:16px;background:transparent;color:inherit"><span class="stats" id="studyCount"></span></div>
+  <div class="studybar"><input class="chip search" id="studySearch" type="search" placeholder="Αναζήτηση…"><span class="stats" id="studyCount"></span></div>
   <div class="review" id="studyList"></div>
 </section>
 

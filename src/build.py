@@ -13,6 +13,15 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 CATS = {"r": "recent", "p": "past", "w": "weird"}
 
 
+def cap(a):
+    # answers start with a capital, as on the show; leave brand-like
+    # first words alone (myAADE, e-EFKA, gov.gr, iPhone)
+    w = a.split()[0]
+    if not a[0].islower() or w.startswith("e-") or "." in w or any(c.isupper() for c in w[1:]):
+        return a
+    return a[0].upper() + a[1:]
+
+
 def norm(t):
     t = t.lower().replace("−", " minus ").replace("-", " minus ")
     t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
@@ -33,6 +42,7 @@ for path in sorted(glob.glob(os.path.join(SRC, "*.txt"))):
             errors.append(f"{where}: expected 8 fields, got {len(f)}")
             continue
         lvl, cat, q, *answers, expl = f
+        answers = [cap(a) for a in answers if a] if all(answers) else answers
         if not lvl.isdigit() or not 1 <= int(lvl) <= 15 or cat not in CATS:
             errors.append(f"{where}: bad level or category")
             continue
