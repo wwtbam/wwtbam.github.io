@@ -6,11 +6,12 @@ Play: https://wwtbam.github.io
 
 - 15 questions up to 100.000 €, safe havens at 500 € and 5.000 €
 - Lifelines: 50:50, ask the audience, phone a friend, switch the question
-- ~1.700 questions, levels 1–15: news (2015–2026) and general knowledge
+- About 5.000 questions, levels 1–15: news (2015–2026) and general knowledge
 - A question is never repeated on the same device
+- A game survives a reload or a locked phone. An answer that was already locked stays locked, so reloading is no way out of a wrong answer
 - Study mode with every question, search and filters
 - Installable on the phone (Add to Home Screen), works offline, keeps the screen on while playing
-- Chromecast: with a Cast receiver App ID set in `CAST_APP_ID` (index.html), a cast button appears on the home screen. The TV loads `?cast=1` as a custom Cast receiver and runs the game; the phone becomes the remote. Register the receiver (URL `https://wwtbam.github.io/?cast=1`) in the Google Cast SDK Developer Console.
+- Chromecast: with a Cast receiver App ID set in `CAST_APP_ID` (app.js), a cast button appears on the home screen. The TV loads `?cast=1` as a custom Cast receiver and runs the game; the phone becomes the remote. Register the receiver (URL `https://wwtbam.github.io/?cast=1`) in the Google Cast SDK Developer Console.
 - TV mode for parties: open https://wwtbam.github.io/?host=1 on the TV browser (e.g. Samsung Tizen), scan the QR code with a phone and use the phone as the remote. The two devices talk directly over WebRTC (PeerJS); no server of our own
 
 ## Questions
@@ -37,14 +38,22 @@ Most general-knowledge questions (`src/30_bank.txt`) come from fact tables in
 and lists of questions whose wrong answers are drawn from a pool of the same kind.
 After changing a table run `python3 src/gen_bank.py`, then `build.py`. The generator
 drops any question where the right answer is much longer than the others or where
-the question already contains the answer.
+the question already contains the answer. Wrong answers are written the same way as
+the right one (no lone Latin-script name among Greek ones) and come from the same
+place: a Greek monument gets Greek cities, a Spanish region gets Spanish cities.
+Winners by year keep three years per winner at most, so a team with 25 titles
+doesn't turn into 25 look-alike questions.
 
 ## Daily update
 
 `.github/workflows/update-questions.yml` runs every morning at 06:47 (Athens). It runs
-`src/wikidata_update.py`, which asks Wikidata for well-known people who died in the last
-ten days and writes a few questions about them to `src/wd_<date>.txt`. Wrong answers are
-people with the same occupation and of the same generation. No API keys are needed.
+`src/wikidata_update.py`, which asks Wikidata about the last few weeks (well-known people
+who died, new holders of big posts, match results, elections, major awards) and writes
+the questions to `src/wd_<date>.txt`. Wrong answers are of the same kind: living people
+of the same occupation and generation, earlier holders of the post, other teams. Matches
+don't claim a home side (Wikidata doesn't say), a draw is only offered in football, and
+state orders and medals are left out. No API keys are needed. Wikidata can be wrong or
+late, so it is worth reading the day's file once in a while.
 If anything new was added, the workflow rebuilds `questions.js`, commits and tags a release.
 
 It can also be started by hand from the Actions tab.

@@ -197,11 +197,11 @@
 4|art|Ο Κήπος των Επίγειων Απολαύσεων|Ιερώνυμος Μπος|m
 3|art|Η Ταφή του Κόμητος Οργκάθ|Δομήνικος Θεοτοκόπουλος|m
 4|art|Αμερικανικό Γοτθικό|Γκραντ Γουντ|m
-4|art|Nighthawks|Έντουαρντ Χόπερ|m
+4|art|Νυχτόβιοι|Έντουαρντ Χόπερ|m
 2|art|Ο Σκεπτόμενος|Ογκίστ Ροντέν|m
 2|art|Δαβίδ|Μιχαήλ Άγγελος|m
 3|art|Πιετά|Μιχαήλ Άγγελος|m
-3|art|Κουτιά σούπας Campbell|Άντι Γουόρχολ|m
+3|art|Κουτιά σούπας Κάμπελ|Άντι Γουόρχολ|m
 3|art|Το μεγάλο κύμα της Καναγκάβα|Κατσουσίκα Χοκουσάι|m
 4|art|Η Αφροδίτη του Ουρμπίνο|Τιτσιάνο|m
 4|art|Ο Γιος του Ανθρώπου|Ρενέ Μαγκρίτ|m
@@ -303,26 +303,26 @@
 3|film|Ο Αστακός|Γιώργος Λάνθιμος|m
 2|film|Poor Things|Γιώργος Λάνθιμος|m
 3|film|Ο Άρχοντας των Δαχτυλιδιών: Η Επιστροφή του Βασιλιά|Πίτερ Τζάκσον|m
-2|song|Bohemian Rhapsody|Queen|p
+2|song|Bohemian Rhapsody|Κουίν|p
 2|song|Imagine|Τζον Λένον|m
 1|song|Thriller|Μάικλ Τζάκσον|m
 2|song|Billie Jean|Μάικλ Τζάκσον|m
-3|song|(I Can't Get No) Satisfaction|Rolling Stones|p
-3|song|Stairway to Heaven|Led Zeppelin|p
-2|song|Hotel California|Eagles|p
-3|song|Smells Like Teen Spirit|Nirvana|p
-3|song|Purple Rain|Prince|m
-2|song|Hey Jude|Beatles|p
-2|song|Yesterday|Beatles|p
-3|song|Another Brick in the Wall|Pink Floyd|p
+3|song|(I Can't Get No) Satisfaction|Ρόλινγκ Στόουνς|p
+3|song|Stairway to Heaven|Λεντ Ζέπελιν|p
+2|song|Hotel California|Ίγκλς|p
+3|song|Smells Like Teen Spirit|Νιρβάνα|p
+3|song|Purple Rain|Πρινς|m
+2|song|Hey Jude|Μπιτλς|p
+2|song|Yesterday|Μπιτλς|p
+3|song|Another Brick in the Wall|Πινκ Φλόιντ|p
 3|song|Born in the U.S.A.|Μπρους Σπρίνγκστιν|m
-2|song|Like a Virgin|Madonna|f
-3|song|Rolling in the Deep|Adele|f
-2|song|Shape of You|Ed Sheeran|m
-2|song|Gangnam Style|PSY|m
+2|song|Like a Virgin|Μαντόνα|f
+3|song|Rolling in the Deep|Αντέλ|f
+2|song|Shape of You|Εντ Σίραν|m
+2|song|Gangnam Style|Σάι|m
 2|song|Despacito|Λουίς Φόνσι|m
-1|song|Waterloo|ABBA|p
-2|song|Dancing Queen|ABBA|p
+1|song|Waterloo|Άμπα|p
+2|song|Dancing Queen|Άμπα|p
 4|song|Nel blu dipinto di blu (Volare)|Ντομένικο Μοντούνιο|m
 2|song|My Way|Φρανκ Σινάτρα|m
 2|song|What a Wonderful World|Λούις Άρμστρονγκ|m
@@ -330,17 +330,17 @@
 3|song|Respect|Αρίθα Φράνκλιν|f
 3|song|Like a Rolling Stone|Μπομπ Ντίλαν|m
 3|song|Hallelujah|Λέοναρντ Κοέν|m
-2|song|Bad Romance|Lady Gaga|f
+2|song|Bad Romance|Λέιντι Γκάγκα|f
 2|song|Rehab|Έιμι Γουάινχαουζ|f
-3|song|Wonderwall|Oasis|p
-3|song|With or Without You|U2|p
-3|song|Sweet Child o' Mine|Guns N' Roses|p
+3|song|Wonderwall|Όασις|p
+3|song|With or Without You|Γιου Του|p
+3|song|Sweet Child o' Mine|Γκανς εν Ρόουζες|p
 2|song|Smooth Criminal|Μάικλ Τζάκσον|m
-2|song|Wannabe|Spice Girls|p
+2|song|Wannabe|Σπάις Γκερλς|p
 3|song|Baby One More Time|Μπρίτνεϊ Σπίαρς|f
-3|song|Umbrella|Rihanna|f
-3|song|Crazy in Love|Beyoncé|f
-3|song|Blinding Lights|The Weeknd|m
+3|song|Umbrella|Ριάνα|f
+3|song|Crazy in Love|Μπιγιονσέ|f
+3|song|Blinding Lights|Δε Γουίκεντ|m
 3|song|Uptown Funk|Μαρκ Ρόνσον και Μπρούνο Μαρς|p
 3|song|Livin' la Vida Loca|Ρίκι Μάρτιν|m
 3|gr|Η Μεγάλη Χίμαιρα|Μ. Καραγάτσης|m

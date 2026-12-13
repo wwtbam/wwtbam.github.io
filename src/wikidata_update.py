@@ -32,9 +32,13 @@ COUNTRIES = ["Ηνωμένες Πολιτείες της Αμερικής", "Η�
              "Ισπανία", "Ελλάδα", "Κύπρος", "Καναδάς", "Αυστραλία", "Ρωσία", "Βραζιλία", "Αργεντινή",
              "Ιαπωνία", "Ινδία", "Μεξικό", "Σουηδία", "Ολλανδία", "Τουρκία", "Πολωνία"]
 # occupations people actually know someone by (checked in this order)
-PREFERRED = ["ηθοποιός", "τραγουδιστής", "τραγουδίστρια", "μουσικός", "συνθέτης", "σκηνοθέτης",
-             "ποδοσφαιριστής", "καλαθοσφαιριστής", "αθλητής", "πολιτικός", "συγγραφέας", "ποιητής",
-             "επιχειρηματίας", "επενδυτής", "δημοσιογράφος", "παρουσιαστής", "επιστήμονας", "ζωγράφος"]
+# The Greek description ("Αμερικανός σκιτσογράφος κόμικς") says what someone is
+# known for, so a word from it wins; Wikidata's occupation list alone lists
+# "actor" for anyone with a cameo, so that one comes last.
+PREFERRED = ["τραγουδιστής", "τραγουδίστρια", "συνθέτης", "μουσικός", "σκηνοθέτης",
+             "ποδοσφαιριστής", "καλαθοσφαιριστής", "αθλητής", "αθλήτρια", "πολιτικός", "συγγραφέας", "ποιητής",
+             "επενδυτής", "επιχειρηματίας", "δημοσιογράφος", "παρουσιαστής", "επιστήμονας", "ζωγράφος",
+             "σκιτσογράφος", "ηθοποιός"]
 
 PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -44,6 +48,7 @@ PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX schema: <http://schema.org/>
 """
 
 rng = random.Random(TODAY.toordinal())
@@ -127,6 +132,8 @@ def day_text(d):
 
 def make_line(lvl, q, right, wrong, note, seen):
     answers = [right] + list(wrong)
+    if any(re.search(r"[A-Za-z]", a) for a in answers):
+        return None
     if norm(q) in seen or len({norm(a) for a in answers}) < 4 or any("|" in x for x in answers + [q, note]):
         return None
     seen.add(norm(q))
@@ -135,6 +142,16 @@ def make_line(lvl, q, right, wrong, note, seen):
 
 def usable(name):
     return bool(name) and not re.match(r"^Q\d+$", name) and len(name) < 80
+
+
+def clean(name):
+    # "Παναθηναϊκός (καλαθοσφαίριση ανδρών)" -> "Παναθηναϊκός"; "Λίβερπουλ Φ.Κ." -> "Λίβερπουλ"
+    name = re.sub(r"\s*\([^)]*\)", "", name)
+    return re.sub(r"\s+(Φ\.?Κ\.?|F\.?C\.?|Α\.?Ε\.?)$", "", name).strip()
+
+
+def who_word(g):
+    return {MALE: "Ποιος", FEMALE: "Ποια"}.get(g)
 
 
 def pick_wrong(pool, right, n=3):
@@ -147,7 +164,7 @@ def pick_wrong(pool, right, n=3):
 # ---------------------------------------------------------------- deaths
 
 DEATHS = """
-SELECT ?p ?pLabel ?dod ?dob ?sl ?g ?occ ?occLabel ?occF ?cLabel WHERE {
+SELECT ?p ?pLabel ?desc ?dod ?dob ?sl ?g ?occ ?occLabel ?occF ?cLabel WHERE {
   { SELECT ?p ?dod ?sl WHERE {
       ?p wdt:P570 ?dod . FILTER(?dod >= %(start)s && ?dod <= %(until)s)
       ?p wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
@@ -155,6 +172,7 @@ SELECT ?p ?pLabel ?dod ?dob ?sl ?g ?occ ?occLabel ?occF ?cLabel WHERE {
       ?p wdt:P31 wd:Q5 .
   } ORDER BY DESC(?sl) LIMIT 60 }
   ?p rdfs:label ?pLabel . FILTER(lang(?pLabel) = "el")
+  OPTIONAL { ?p schema:description ?desc . FILTER(lang(?desc) = "el") }
   OPTIONAL { ?p wdt:P569 ?dob }
   OPTIONAL { ?p wdt:P21 ?g }
   OPTIONAL { ?p wdt:P106 ?occ . ?occ rdfs:label ?occLabel . FILTER(lang(?occLabel) = "el")
@@ -166,6 +184,7 @@ SIMILAR = """
 SELECT ?x ?xLabel WHERE {
   ?x wdt:P106 wd:%(occ)s ; wdt:P21 wd:%(g)s ; wikibase:sitelinks ?sl . FILTER(?sl >= 15)
   ?x wdt:P569 ?b . FILTER(YEAR(?b) >= %(y0)d && YEAR(?b) <= %(y1)d)
+  FILTER NOT EXISTS { ?x wdt:P570 ?dead }       # "who died?" - the others must be alive
   ?x rdfs:label ?xLabel . FILTER(lang(?xLabel) = "el")
 } ORDER BY DESC(?sl) LIMIT 60"""
 
@@ -176,7 +195,7 @@ def recent_deaths():
     for extra, minsl in (("", 30), ("?p wdt:P27 wd:Q41 .", 4), ("?p wdt:P27 wd:Q229 .", 4)):
         for r in sparql(DEATHS % {"start": since(DAYS), "until": UNTIL, "minsl": minsl, "extra": extra}):
             p = people.setdefault(qid(val(r, "p")), {
-                "name": val(r, "pLabel"), "dod": to_date(val(r, "dod")), "dob": to_date(val(r, "dob")),
+                "name": val(r, "pLabel"), "desc": val(r, "desc"), "dod": to_date(val(r, "dod")), "dob": to_date(val(r, "dob")),
                 "sl": int(val(r, "sl") or 0), "g": qid(val(r, "g")), "occ": {}, "countries": []})
             if val(r, "occLabel"):
                 female = p["g"] == FEMALE and val(r, "occF")
@@ -190,6 +209,11 @@ def recent_deaths():
 
 
 def main_occupation(p):
+    for word in PREFERRED:
+        if re.search(r"\b" + word + r"\b", p.get("desc", "")):
+            for occ_id, lab in p["occ"].items():
+                if lab == word:
+                    return occ_id, lab
     for word in PREFERRED:
         for occ_id, lab in p["occ"].items():
             if lab == word:
@@ -250,7 +274,7 @@ def deaths(seen, covered):
 # ---------------------------------------------------------------- politics
 
 POSTS = """
-SELECT ?p ?pLabel ?pos ?posLabel ?start ?psl WHERE {
+SELECT ?p ?pLabel ?g ?pos ?posLabel ?start ?psl WHERE {
   { SELECT ?p ?pos ?start ?psl WHERE {
       ?st pq:P580 ?start . FILTER(?start >= %(start)s && ?start <= %(until)s)
       ?st ps:P39 ?pos .
@@ -259,6 +283,7 @@ SELECT ?p ?pLabel ?pos ?posLabel ?start ?psl WHERE {
       ?pos wikibase:sitelinks ?psl . FILTER(?psl >= %(minsl)d)
   } LIMIT 80 }
   ?p rdfs:label ?pLabel . FILTER(lang(?pLabel) = "el")
+  OPTIONAL { ?p wdt:P21 ?g }
   ?pos rdfs:label ?posLabel . FILTER(lang(?posLabel) = "el")
 }"""
 
@@ -278,14 +303,15 @@ def politics(seen, covered):
     out, done = [], set()
     for r in sorted(rows, key=lambda r: -int(val(r, "psl") or 0)):
         who, post, d = val(r, "pLabel"), val(r, "posLabel"), to_date(val(r, "start"))
-        if not d or post in done or norm(who) in covered:
+        ww = who_word(qid(val(r, "g")))
+        if not d or not ww or post in done or norm(who) in covered:
             continue
         done.add(post)
         wrong = pick_wrong([val(x, "xLabel") for x in sparql(HOLDERS % {"pos": qid(val(r, "pos"))})], who)
         if not wrong:
             continue
         lvl = 4 if int(val(r, "psl") or 0) >= 60 else 7
-        l = make_line(lvl, f"Ποιος/ποια ανέλαβε {when_text(d)} τη θέση: {post};", who, wrong,
+        l = make_line(lvl, f"{ww} ανέλαβε {when_text(d)} τη θέση: {post};", who, wrong,
                       f"{who}: {post} από {day_text(d)}.", seen)
         if l:
             out.append(l)
@@ -297,13 +323,14 @@ def politics(seen, covered):
 # ---------------------------------------------------------------- sports, elections
 
 EVENTS = """
-SELECT ?e ?eLabel ?w ?wLabel ?wt ?date ?sl ?series ?cls ?clsLabel WHERE {
+SELECT ?e ?eLabel ?w ?wLabel ?wt ?date ?sl ?series ?cls ?clsLabel ?sport WHERE {
   { SELECT ?e ?w ?date ?sl WHERE {
       ?e wdt:P585 ?date . FILTER(?date >= %(start)s && ?date <= %(until)s)
       ?e wdt:%(prop)s ?w ; wikibase:sitelinks ?sl . FILTER(?sl >= %(minsl)d)
   } ORDER BY DESC(?sl) LIMIT 80 }
   OPTIONAL { ?w wdt:P31 ?wt }
   OPTIONAL { ?e wdt:P179 ?series }
+  OPTIONAL { ?e wdt:P641 ?sport }
   OPTIONAL { ?e wdt:P31 ?cls . ?cls rdfs:label ?clsLabel . FILTER(lang(?clsLabel) = "en") }
   %(elabel)s
   %(wlabel)s
@@ -339,7 +366,9 @@ def events(seen, covered):
     by_event = {}
     for r in rows:
         e = by_event.setdefault(qid(val(r, "e")), {"r": r, "winners": set(), "series": set(), "cls": set(),
-                                                    "wt": set(), "election": False, "teams": []})
+                                                    "wt": set(), "election": False, "teams": [], "sport": set()})
+        if val(r, "sport"):
+            e["sport"].add(qid(val(r, "sport")))
         e["winners"].add(val(r, "wLabel"))
         if val(r, "wt"):
             e["wt"].add(qid(val(r, "wt")))
@@ -358,6 +387,10 @@ def events(seen, covered):
         if not e["election"]:
             rows = sparql(TEAMS % {"id": eid})
             e["teams"] = [val(x, "tLabel") for x in rows]
+            if any("καλαθοσφαίρ" in t for t in e["teams"]):
+                e["sport"].add("Q5372")
+            if any("πετοσφαίρ" in t for t in e["teams"]):
+                e["sport"].add("Q1734")
             greek = greek or any(val(x, "home") == "true" for x in rows) or "Ελλάδα" in e["teams"] or "Κύπρος" in e["teams"]
             # matches only if Greek/Cypriot, or both sides are big names (national teams, top clubs)
             if len(rows) == 2 and not greek and min(int(val(x, "tsl") or 0) for x in rows) < 40:
@@ -372,16 +405,24 @@ def events(seen, covered):
             continue
         teams = e["teams"]
         if len(teams) == 2 and win in teams:
-            # a match: "Ελλάδα – Σερβία"; answers are both teams, a draw and one more team
-            other = teams[1 - teams.index(win)]
+            # a match. Wikidata doesn't say who was at home, so no "A – B" order;
+            # a draw is an answer only in football
+            other = clean(teams[1 - teams.index(win)])
+            football = not e["sport"] or "Q2736" in e["sport"]
+            game = {"Q5372": "μπάσκετ", "Q1734": "βόλεϊ", "Q8418": "χάντμπολ", "Q7707": "πόλο"}.get(next(iter(e["sport"]), ""), "")
             pool = []
             for c in list(e["cls"])[:1]:
                 pool = [val(x, "wLabel") for x in sparql(SAME_KIND % {"link": "P31", "id": c, "prop": "P1346", "wt": wt,
                                                                        "wlabel": label("?w", "?wLabel", ("el",))})]
-            extra = pick_wrong([x for x in pool if x != other], win, 1) or ["Καμία από τις δύο"]
-            q = f"Ποιος νίκησε στον αγώνα {teams[0]} – {teams[1]} στις {day_text(d)};"
-            l = make_line(6 if "Ελλάδα" in teams else 8, q, win, [other, "Ισοπαλία", extra[0]],
-                          f"{teams[0]} – {teams[1]}: νίκη για {win} ({day_text(d)}).", seen)
+            extra = [clean(x) for x in pick_wrong([x for x in pool if clean(x) != other], win, 2) or []]
+            if len(extra) < (1 if football else 2):
+                continue
+            a, b = sorted([clean(win), other])
+            win = clean(win)
+            q = f"{a} και {b} αγωνίστηκαν στις {day_text(d)}{f' ({game})' if game else ''}. Ποιος νίκησε;"
+            l = make_line(6 if "Ελλάδα" in teams else 8, q, win,
+                          [other, "Ισοπαλία", extra[0]] if football else [other] + extra[:2],
+                          f"Νικητής: {win} ({a} και {b}, {day_text(d)}).", seen)
         else:
             ev = val(r, "eLabel")
             if not usable(ev) or not is_greek(ev):      # skip events with no Greek name
@@ -398,7 +439,7 @@ def events(seen, covered):
             if not wrong:
                 continue
             lvl = (3 if sl >= 40 else 6 if sl >= 15 else 9) + (0 if e["election"] else 1)
-            q = (f"Ποιος/ποια κέρδισε τις εκλογές «{ev}» {when_text(d)};" if e["election"]
+            q = (f"Ποιος ήταν ο νικητής στις εκλογές «{ev}» {when_text(d)};" if e["election"]
                  else f"«{ev}» ({MONTHS[d.month - 1]} {d.year}): ποιος ήταν ο νικητής;")
             l = make_line(lvl, q, win, wrong, f"Νικητής: {win} ({day_text(d)}).", seen)
         if l:
@@ -411,22 +452,26 @@ def events(seen, covered):
 # ---------------------------------------------------------------- awards
 
 AWARDS = """
-SELECT ?p ?pLabel ?a ?aLabel ?date ?asl WHERE {
+SELECT ?p ?pLabel ?g ?a ?aLabel ?date ?asl WHERE {
   { SELECT ?p ?a ?date ?asl WHERE {
       ?st pq:P585 ?date . FILTER(?date >= %(start)s && ?date <= %(until)s)
       ?st ps:P166 ?a .
-      ?p p:P166 ?st ; wikibase:sitelinks ?psl . FILTER(?psl >= 20)
+      ?p p:P166 ?st ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?psl . FILTER(?psl >= 20)
       ?a wikibase:sitelinks ?asl . FILTER(?asl >= 25)
   } ORDER BY DESC(?asl) LIMIT 60 }
   ?a rdfs:label ?aLabel . FILTER(lang(?aLabel) = "el")
+  OPTIONAL { ?p wdt:P21 ?g }
   %(plabel)s
 }"""
 
 OTHER_WINNERS = """
 SELECT DISTINCT ?xLabel ?sl WHERE {
-  ?x wdt:P166 wd:%(a)s ; wikibase:sitelinks ?sl .
+  ?x wdt:P166 wd:%(a)s ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?sl .
   %(xlabel)s
 } ORDER BY DESC(?sl) LIMIT 40"""
+
+
+OBSCURE = re.compile(r"πολίτης|Τάγμα|τάγμα|Παράσημ|παράσημ|Μετάλλι|μετάλλι|Σταυρ|Αστέρ|Τιμής|Ήρωας|Ομοσπονδ|Δημοκρατίας|Βασιλ")
 
 
 def awards(seen, covered):
@@ -435,7 +480,9 @@ def awards(seen, covered):
     out, done = [], set()
     for r in rows:
         who, aw, d = val(r, "pLabel"), val(r, "aLabel"), to_date(val(r, "date"))
-        if not d or aw in done or not usable(who) or norm(who) in covered or "πολίτης" in aw:
+        ww = who_word(qid(val(r, "g")))
+        # state orders and medals (Τάγμα της Φιλίας κ.λπ.) mean little to a Greek viewer
+        if not d or not ww or aw in done or not usable(who) or norm(who) in covered or OBSCURE.search(aw):
             continue
         done.add(aw)
         others = sparql(OTHER_WINNERS % {"a": qid(val(r, "a")), "xlabel": label("?x", "?xLabel")})
@@ -443,7 +490,7 @@ def awards(seen, covered):
         if not wrong:
             continue
         lvl = 5 if int(val(r, "asl") or 0) >= 60 else 9
-        l = make_line(lvl, f"Ποιος/ποια τιμήθηκε με «{aw}» το {d.year};", who, wrong, f"{who}: {aw}, {d.year}.", seen)
+        l = make_line(lvl, f"{ww} τιμήθηκε το {d.year} με τη διάκριση «{aw[0].upper() + aw[1:]}»;", who, wrong, f"{who}: {aw}, {d.year}.", seen)
         if l:
             out.append(l)
         if len(out) >= MAX_PER_KIND:

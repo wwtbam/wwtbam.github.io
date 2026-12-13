@@ -297,7 +297,8 @@ function saveGame(pending){
   store.set("save", {at:Date.now(), mode, lvl:G.lvl + (pending?1:0), lifelines:G.lifelines,
     used:[...G.used].map(i=>QUESTIONS[i].h),
     log:G.log.map(r=>({h:r.q.h, sel:r.sel, right:r.right, lvl:r.lvl})),
-    q: pending||!G.q ? null : {h:G.q.h, order:G.opts.map(o=>o.t), removed:[...G.removed]}});
+    q: pending||!G.q||G.swapMode||G.swapPending ? null : {h:G.q.h, order:G.opts.map(o=>o.t), removed:[...G.removed],
+       lock: G.locked && G.sel>=0 ? G.opts[G.sel].t : null}});
 }
 function clearSave(){ try{ localStorage.removeItem("wwtbam_save"); }catch(e){} }
 function savedGame(){
@@ -315,7 +316,12 @@ function resumeGame(){
   Object.entries(keys).forEach(([k,id])=>$("#"+id).classList.toggle("used", !G.lifelines[k]));
   show("game");
   const q = s.q && byH.get(s.q.h);
-  if(q && s.q.order.length===4 && s.q.order.every(t=>q.a.includes(t))) showQuestion(false, {q, order:s.q.order, removed:s.q.removed});
+  if(q && s.q.order.length===4 && s.q.order.every(t=>q.a.includes(t))){
+    showQuestion(false, {q, order:s.q.order, removed:s.q.removed});
+    // the answer was already locked when the page went away: no second chance
+    const i = s.q.lock ? G.opts.findIndex(o=>o.t===s.q.lock) : -1;
+    if(i>=0 && !G.removed.has(i)){ G.sel=i; document.querySelectorAll(".ans")[i].classList.add("sel"); lockIn(); }
+  }
   else showQuestion(false);
 }
 
@@ -339,7 +345,7 @@ function showQuestion(swapping, forced){
   if(!q){ endGame("noq"); return; }
   clearTimeout(autoTimer); $("#btnNext").classList.remove("auto");
   music.start(G.lvl); music.level(G.lvl); music.duck(false);
-  G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false; G.swapMode=false;
+  G.q=q; G.used.add(q.id); markSeen(q.id); G.removed=new Set(); G.sel=-1; G.locked=false; G.swapMode=false; G.swapPending=false;
   G.hints = Math.random() < (G.lvl<5 ? .45 : G.lvl<10 ? .38 : .3) ? 2 : 0;   // host chats on some questions only
   G.opts = forced ? forced.order.map(t=>({t, ok:t===q.a[0]})) : shuffle([0,1,2,3]).map(i=>({t:q.a[i], ok:i===0}));
   $("#qText").textContent = q.q;
@@ -348,7 +354,7 @@ function showQuestion(swapping, forced){
   $("#answers").innerHTML = G.opts.map((o,i)=>
     `<button class="ans" data-i="${i}" aria-label="${LET[i]}: ${esc(o.t)}"><div class="hexwrap"><div class="hex"><div><span class="let">${LET[i]}:</span><span>${esc(o.t)}</span></div></div></div></button>`).join("");
   $("#confirm").classList.add("hidden"); $("#after").classList.add("hidden");
-  $("#btnWalk").disabled=false; $("#btnWalk").style.opacity=G.lvl?1:.4;
+  $("#btnWalk").disabled=!G.lvl;
   if(forced) forced.removed.forEach(i=>{ G.removed.add(i); const b=document.querySelectorAll(".ans")[i]; b.classList.add("gone"); b.disabled=true; });
   renderLadder(); startTimer(swapping);
   announce(`Ερώτηση ${G.lvl+1} για ${fmt(PRIZES[G.lvl])}. ${q.q}`);
@@ -381,7 +387,7 @@ function timeUp(){ G.locked=true; hideConfirm(); reveal(-1); }
 const buzz = ms => { try{ if(store.get("haptics",true) && navigator.vibrate) navigator.vibrate(ms); }catch(e){} };
 // answering
 function choose(i){
-  if(G.locked || G.removed.has(i)) return;
+  if(G.locked || G.removed.has(i) || G.swapPending) return;
   if(G.swapMode){ swapReveal(i); return; }
   if(G.sel===i){ lockIn(); return; }
   hostHint(i);          // second tap on the same answer locks it
@@ -413,7 +419,7 @@ function hostHint(i){
 function hideConfirm(){ $("#confirm").classList.add("hidden"); }
 function lockIn(){
   if(G.sel<0 || G.locked) return;
-  G.locked=true; hideConfirm(); sfx.lock(); buzz(25);
+  G.locked=true; hideConfirm(); sfx.lock(); buzz(25); saveGame();
   document.querySelectorAll(".ans").forEach(b=>b.disabled=true);
   $("#btnWalk").disabled=true;
   const wait = G.lvl<5 ? 1400 : G.lvl<10 ? 2600 : 4200;   // longer wait as the money goes up
@@ -529,13 +535,13 @@ function endGame(how){
 }
 
 // lifelines
-function useLL(key, id){ if(!G.lifelines[key] || G.locked || G.swapMode) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); queueMicrotask(()=>saveGame()); return true; }
+function useLL(key, id){ if(!G.lifelines[key] || G.locked || G.swapMode || G.swapPending) return false; G.lifelines[key]=0; $("#"+id).classList.add("used"); queueMicrotask(()=>saveGame()); return true; }
 
 async function fifty(){
   if(!useLL("fifty","ll5050")) return;
   const wrong = shuffle(G.opts.map((o,i)=>i).filter(i=>!G.opts[i].ok && !G.removed.has(i))).slice(0,2);
   wrong.forEach(i=>G.removed.add(i)); saveGame();
-  await lifelineCard("ll5050","50:50");
+  const q=G.q; await lifelineCard("ll5050","50:50"); if(G.q!==q) return;
   wrong.forEach((i,k)=>setTimeout(()=>{ const b=document.querySelectorAll(".ans")[i];
     sfx.blip(); b.classList.add("gone"); b.disabled=true; if(G.sel===i){ G.sel=-1; hideConfirm(); } }, k*450));
 }
@@ -543,7 +549,7 @@ async function fifty(){
 async function audience(){
   if(!useLL("aud","llAud")) return;
   G.paused=true;
-  await lifelineCard("llAud","Βοήθεια κοινού");
+  const q=G.q; await lifelineCard("llAud","Βοήθεια κοινού"); if(G.q!==q || G.locked) return;
   const tier=tierOf(G.lvl), live=[0,1,2,3].filter(i=>!G.removed.has(i)), okIdx=G.opts.findIndex(o=>o.ok);
   // audience gets less reliable as the money goes up, and is sometimes wrong
   const misled = Math.random() < [0,.04,.12,.25][tier];
@@ -578,13 +584,13 @@ const FRIENDS = [
   {n:"Ελένη", d:"καθηγήτρια", k:.95},
 ];
 function phone(){
-  if(!G.lifelines.phone || G.locked || G.swapMode) return;
+  if(!G.lifelines.phone || G.locked || G.swapMode || G.swapPending) return;
   G.paused=true;
   modal(`<div class="tvhead">Τηλεφώνημα σε φίλο</div><p class="mnote">Ποιον θα πάρεις τηλέφωνο;</p>
     <div class="phone-friends">${FRIENDS.map((f,i)=>`<button data-f="${i}">${f.n}<small>${f.d}</small></button>`).join("")}</div>
     <button class="btn no" data-cancel>Άκυρο</button>`);
-  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{ useLL("phone","llPhone"); closeModal(); G.paused=true;
-    await lifelineCard("llPhone","Τηλεφώνημα σε φίλο"); call(FRIENDS[+b.dataset.f]); });
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{ closeModal(); if(!useLL("phone","llPhone")) return; G.paused=true;
+    const q=G.q; await lifelineCard("llPhone","Τηλεφώνημα σε φίλο"); if(G.q===q && !G.locked) call(FRIENDS[+b.dataset.f]); });
   $("[data-cancel]").onclick=()=>{ closeModal(); };
 }
 function call(f){
@@ -639,8 +645,9 @@ function prizeBand(amount, safe){
 // answered and see if it was right. It doesn't count either way.
 async function swap(){
   if(!useLL("swap","llSwap")) return;
-  await lifelineCard("llSwap","Αλλαγή ερώτησης");
-  G.sel=-1; hideConfirm(); G.swapMode=true;
+  G.swapPending=true; G.sel=-1; hideConfirm(); document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel")); saveGame();
+  const q=G.q; await lifelineCard("llSwap","Αλλαγή ερώτησης"); if(G.q!==q) return;
+  G.swapPending=false; G.sel=-1; hideConfirm(); G.swapMode=true;
   document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel"));
   $("#btnWalk").disabled=true;
   say("Τι θα απαντούσες; Δεν μετράει στο παιχνίδι.", "Παράλειψη", ()=>{ say(null); nextQuestion(true); });
@@ -680,14 +687,16 @@ function modal(html, tv){ $("#modalBox").innerHTML=html; $("#modalBox").classLis
   const f=$("#modalBox").querySelector("button, input, [tabindex]"); if(f) f.focus({preventScroll:true}); }
 function closeModal(){ $("#modal").classList.add("hidden"); document.querySelectorAll(".screen").forEach(s=>s.inert=false);
   if(G) G.paused=false; if(modalReturn && modalReturn.focus) modalReturn.focus({preventScroll:true}); modalReturn=null; }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#modal").classList.contains("hidden") && $("#modalBox [data-close]")) closeModal(); });
+const canClose = () => !$("#modalBox [data-f]") && !$("#modalBox #audOk.hidden");
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#modal").classList.contains("hidden") && $("#modalBox [data-close]") && canClose()){ e.preventDefault(); closeModal(); } });
 
 // study mode
+const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ς/g,"σ");
 let studyF="all", revealAll=false, studyT=null;
 function renderStudy(){
-  const lv = +$("#studyLevel").value, term = $("#studySearch").value.trim().toLowerCase();
+  const lv = +$("#studyLevel").value, term = fold($("#studySearch").value.trim());
   const list = QUESTIONS.filter(q=>(studyF==="all"||q.c===studyF) && (!lv||q.d===lv) &&
-    (!term || (q.q+" "+q.a.join(" ")).toLowerCase().includes(term))).slice().sort((a,b)=>a.d-b.d);
+    (!term || (q.f ||= fold(q.q+" "+q.a.join(" "))).includes(term))).slice().sort((a,b)=>a.d-b.d);
   $("#studyCount").textContent = num(list.length) + (list.length===1?" ερώτηση":" ερωτήσεις");
   const dn = l => `Επίπεδο ${l} · ${fmt(PRIZES[l-1])}`;
   $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}"><div class="rl">${CAT[q.c]} · ${dn(q.d)}</div>
@@ -951,14 +960,14 @@ $("#btnWalk").onclick=()=>{
   if(G.locked || !G.lvl) return; G.paused=true;
   modal(`<div class="tvhead">Αποχωρείς;</div><p class="mtext">Φεύγεις με <b>${fmt(PRIZES[G.lvl-1])}</b>.</p>
     <div class="tvrow"><button class="btn yes" id="wYes">Ναι, αποχωρώ</button><button class="btn no" data-close>Συνεχίζω</button></div>`);
-  $("#wYes").onclick=()=>{ closeModal(); G.locked=true;
+  $("#wYes").onclick=()=>{ closeModal(); G.locked=true; hideConfirm(); $("#btnWalk").disabled=true; say(null);
     G.log.push({q:G.q, sel:null, right:true, lvl:G.lvl, walked:true});
     const okIdx=G.opts.findIndex(o=>o.ok); document.querySelectorAll(".ans")[okIdx].classList.add("ok");
     setTimeout(()=>endGame("walk"),1300); };
 };
-$("#modal").onclick=e=>{ if(e.target.id==="modal" && !$("#modalBox [data-f]")) closeModal(); };
+$("#modal").onclick=e=>{ if(e.target.id==="modal" && canClose()) closeModal(); };
 document.addEventListener("keydown",e=>{
-  if($("#game").classList.contains("hidden") || !$("#modal").classList.contains("hidden")) return;
+  if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || $("#game").classList.contains("hidden") || !$("#modal").classList.contains("hidden")) return;
   const map={"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3,"α":0,"β":1,"γ":2,"δ":3};
   const k=e.key.toLowerCase();
   if(k in map) choose(map[k]);

@@ -62,7 +62,10 @@ def pick(q, right, pool, k=3, prefer=None):
     r = rng_for(q)
     seen = {norm(right)}
     cands = []
+    latin = bool(re.search(r"[A-Za-z]", right))     # a lone Latin-script answer would stand out
     for p in (prefer or []) + list(pool):
+        if bool(re.search(r"[A-Za-z]", p)) != latin:
+            continue
         if norm(p) not in seen and p not in cands:
             cands.append(p)
     pref = [c for c in cands if prefer and c in prefer]
@@ -104,15 +107,16 @@ for t, nom, gen, cap, cont, cur in C:
     name = nom.split(" ", 1)[1]
     if cap != "-" and not (stems(cap) & stems(name)):
         q = f"Ποια είναι η πρωτεύουσα {gen};"
-        add([0, 2, 4, 7, 10, 13][t], q, cap, pick(q, cap, caps_by_cont[cont]), f"{cap}, {cont}.")
+        add([0, 2, 4, 7, 10, 13][t], q, cap, pick(q, cap, caps_by_cont[cont]), f"{cap}: η πρωτεύουσα {gen}.")
         q = f"Ποιας χώρας πρωτεύουσα είναι η πόλη {cap};"
         add([0, 3, 5, 8, 11, 14][t], q, name, pick(q, name, countries_by_cont[cont]), f"Η πρωτεύουσα {gen}.")
     if cur not in ("-", "ευρώ"):
         q = f"Ποιο είναι το εθνικό νόμισμα {gen};"
         add([0, 4, 6, 9, 12, 14][t], q, cur, pick(q, cur, currencies), f"Νόμισμα: {cur}.")
 
+TRANS = {"Γεωργία", "Αρμενία", "Αζερμπαϊτζάν", "Καζακστάν", "Κύπρος", "Τουρκία", "Ρωσία", "Αίγυπτος"}  # two continents
 for t, nom, gen, cap, cont, cur in C:
-    if int(t) >= 2:
+    if int(t) >= 2 and nom.split(" ", 1)[1] not in TRANS and not (stems(cont) & stems(nom)):
         q = f"Σε ποια ήπειρο βρίσκεται {nom};"
         add([0, 0, 2, 3, 5, 7][int(t)], q, cont, pick(q, cont, ["Ευρώπη", "Ασία", "Αφρική", "Αμερική", "Ωκεανία"]), f"{nom[0].upper() + nom[1:]}: {cont}.")
 
@@ -218,7 +222,16 @@ for k, lst in by_kind.items():
     count = defaultdict(int)
     for _, a in lst:
         count[a] += 1
+    # A team that won 25 times would make 25 look-alike questions with the same
+    # answer, and "Ολυμπιακός" would become a safe guess. Keep three years per
+    # answer: the first, one in the middle and the latest.
+    keep = set()
+    for ans in count:
+        ys = sorted(yy for yy, aa in lst if aa == ans)
+        keep |= {(ys[0], ans), (ys[len(ys) // 2], ans), (ys[-1], ans)}
     for y, a in lst:
+        if (y, a) not in keep:
+            continue
         cat = "p" if 2015 <= y <= 2024 else ("r" if y >= 2025 else "w")
         age = 2026 - y
         lvl = base + (0 if age < 12 else 2 if age < 30 else 4 if age < 60 else 6)
@@ -260,33 +273,59 @@ for t, n, g, c, what in PE:
     if what == "-":
         others = []
     add([0, 2, 4, 7, 10, 13][t], q, what, pick(q, what, others), f"{n}: {what}.")
-    if c != "-":
+    if c not in ("-", "Ελλάδα"):        # a Greek name gives "Ελλάδα" away
         q = f"Από ποια χώρα καταγόταν {art} {n};"
         add([0, 4, 6, 9, 12, 14][t], q, c, pick(q, c, country_pool), f"{n}: {c}.")
 
 # ---------------------------------------------------------------- monuments
 M = rows("monuments.txt", 4)
 mcities = sorted({m[2] for m in M})
+# Wrong cities come from the same part of the world: a Greek monument gets
+# Greek cities, so "Αθήνα" isn't the only Greek name among Lhasa and Bern.
+GREEK = {"Αθήνα", "Θεσσαλονίκη", "Ρόδος", "Ναύπλιο", "Χανιά", "Κέρκυρα", "Ηράκλειο",
+         "Πάτρα", "Ιωάννινα", "Βόλος", "Καβάλα", "Κόρινθος", "Λάρισα", "Καλαμάτα"}
+gr_cities = sorted(GREEK)
+abroad = [c for c in mcities if c not in GREEK]
 for t, mon, city, incity in M:
     t = int(t)
     q = f"Σε ποια πόλη βρίσκεται {mon};"
-    add([0, 2, 4, 7, 10, 13][t], q, city, pick(q, city, mcities), f"{mon[0].upper() + mon[1:]}: {city}.")
+    add([0, 2, 4, 7, 10, 13][t], q, city, pick(q, city, gr_cities if city in GREEK else abroad), f"{mon[0].upper() + mon[1:]}: {city}.")
     q = f"Ποιο από τα παρακάτω βρίσκεται {incity};"
-    others = [m[1] for m in M if m[2] != city]
+    others = [m[1] for m in M if m[2] != city and (m[2] in GREEK) == (city in GREEK)]
     right = mon[0].upper() + mon[1:]
     add([0, 3, 5, 8, 11, 14][t], q, right, pick(q, right, [o[0].upper() + o[1:] for o in others]), f"{right}: {city}.")
 
 # ---------------------------------------------------------------- regions and their capitals
+# states.txt is in blocks by country; wrong answers are other cities of the
+# same country, so "Βαρκελώνη" has to beat Μαδρίτη and Βαλένθια, not Βανκούβερ.
 ST = rows("states.txt", 2)
-decoys = ["Λος Άντζελες", "Νέα Υόρκη", "Μαϊάμι", "Σικάγο", "Χιούστον", "Ντάλας", "Σιάτλ", "Λας Βέγκας", "Ντιτρόιτ",
-          "Φιλαδέλφεια", "Πόρτλαντ", "Νέα Ορλεάνη", "Άνκορατζ", "Σαν Φρανσίσκο", "Μέμφις", "Μιλγουόκι", "Πίτσμπουργκ",
-          "Νυρεμβέργη", "Λειψία", "Φρανκφούρτη", "Κολωνία", "Βρέμη", "Μάλαγα", "Πίζα", "Κατάνια", "Σάσαρι", "Τορίνο",
-          "Βανκούβερ", "Κάλγκαρι", "Μόντρεαλ", "Γλασκώβη", "Σουόνσι", "Ντέρι", "Ταραγόνα", "Γρανάδα", "Σιένα", "Μπέργκαμο", "Οτάβα"]
-caps = [c for _, c in ST]
+COUNTRY_OF = {"Βαυαρίας": "de", "Σαξονίας": "de", "Έσσης": "de", "Βάδης-Βυρτεμβέργης": "de",
+              "Βόρειας Ρηνανίας-Βεστφαλίας": "de", "Κάτω Σαξονίας": "de",
+              "Καταλονίας": "es", "Ανδαλουσίας": "es",
+              "Τοσκάνης": "it", "Λομβαρδίας": "it", "Σικελίας": "it", "Σαρδηνίας": "it",
+              "Οντάριο": "ca", "Βρετανικής Κολομβίας": "ca", "Αλμπέρτα": "ca", "Κεμπέκ": "ca",
+              "Σκωτίας": "uk", "Ουαλίας": "uk", "Βόρειας Ιρλανδίας": "uk"}
+EXTRA = {
+    "us": ["Λος Άντζελες", "Νέα Υόρκη", "Μαϊάμι", "Σικάγο", "Χιούστον", "Ντάλας", "Σιάτλ", "Λας Βέγκας", "Ντιτρόιτ",
+           "Φιλαδέλφεια", "Πόρτλαντ", "Νέα Ορλεάνη", "Άνκορατζ", "Σαν Φρανσίσκο", "Μέμφις", "Μιλγουόκι", "Πίτσμπουργκ",
+           "Σάρλοτ", "Λούισβιλ", "Ομάχα", "Μπάφαλο", "Σαν Ντιέγκο", "Τούσον", "Κλίβελαντ", "Μινεάπολη", "Μπαλτιμόρη"],
+    "de": ["Νυρεμβέργη", "Λειψία", "Φρανκφούρτη", "Κολωνία", "Βρέμη", "Ντόρτμουντ", "Έσσεν", "Χαϊδελβέργη"],
+    "es": ["Μαδρίτη", "Βαλένθια", "Μάλαγα", "Ταραγόνα", "Γρανάδα", "Σαραγόσα", "Κόρδοβα", "Τζιρόνα"],
+    "it": ["Πίζα", "Κατάνια", "Σάσαρι", "Τορίνο", "Σιένα", "Μπέργκαμο", "Νάπολη", "Βερόνα", "Μεσίνα", "Λιβόρνο"],
+    "ca": ["Βανκούβερ", "Κάλγκαρι", "Μόντρεαλ", "Οτάβα", "Ουίνιπεγκ", "Χάλιφαξ"],
+    "uk": ["Γλασκώβη", "Σουόνσι", "Ντέρι", "Αμπερντίν", "Ντάντι", "Ίνβερνες", "Νιούπορτ"],
+}
+FAMOUS = {"Βαρκελώνη", "Μιλάνο", "Μόναχο", "Εδιμβούργο", "Φλωρεντία", "Σεβίλλη", "Βοστώνη", "Ατλάντα",
+          "Χονολουλού", "Ντένβερ", "Νάσβιλ", "Φοίνιξ", "Τορόντο", "Παλέρμο", "Δρέσδη", "Στουτγκάρδη", "Κάρντιφ", "Μπέλφαστ"}
+country = lambda reg: next((v for k, v in COUNTRY_OF.items() if reg.endswith(" " + k)), "us")
+caps_in = defaultdict(list)
 for reg, cap in ST:
+    caps_in[country(reg)].append(cap)
+for reg, cap in ST:
+    c = country(reg)
     q = f"Ποια πόλη είναι η πρωτεύουσα {reg};"
-    lvl = 15 if reg.startswith(("του Κεντάκι", "της Νεμπράσκα", "της Αϊόβα", "του Όρεγκον", "της Αλάσκας")) else 13
-    add(lvl, q, cap, pick(q, cap, decoys + caps), f"{cap}.")
+    lvl = 15 if reg.startswith(("του Κεντάκι", "της Νεμπράσκα", "της Αϊόβα", "του Όρεγκον", "της Αλάσκας")) else 9 if cap in FAMOUS else 13
+    add(lvl, q, cap, pick(q, cap, caps_in[c] + EXTRA[c]), f"{cap}.")
 
 # ---------------------------------------------------------------- free lines with pools
 pools = {}
