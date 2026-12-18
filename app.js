@@ -201,7 +201,7 @@ const sfx = {
 };
 
 // state
-let mode = store.get("mode","mix"), useTimer = false;
+let mode = store.get("mode","mix"), useTimer = store.get("timer", false);
 let G = null, timerId = null;
 
 function rnd(n){ try{ const u=new Uint32Array(1); crypto.getRandomValues(u); return u[0]%n; }catch(e){ return Math.floor(Math.random()*n); } }
@@ -237,6 +237,31 @@ function pickQuestion(lvl){
   return pick(()=>true);
 }
 
+// What the player knows and doesn't: right/total per topic, the questions
+// answered wrong (by hash, newest first) and the ten best games.
+function record(q, right){
+  const ts = store.get("tstats", {}); const k = TOPICS[q.t] || "Γενικές γνώσεις";
+  const v = ts[k] || [0,0]; v[1]++; if(right) v[0]++; ts[k]=v; store.set("tstats", ts);
+  let m = store.get("mistakes", []).filter(h=>h!==q.h);
+  if(!right) m.unshift(q.h);
+  store.set("mistakes", m.slice(0, 500));
+}
+function mistakes(){
+  const byH = new Map(QUESTIONS.map(q=>[q.h,q]));
+  return store.get("mistakes", []).map(h=>byH.get(h)).filter(Boolean);
+}
+function addRecord(amt){
+  const r = {a:amt, n:G.log.filter(x=>x.right).length, d:Date.now(), s:Math.round(elapsed()/1000), tm:useTimer, m:mode};
+  const list = store.get("records", []); list.push(r);
+  list.sort((x,y)=>y.a-x.a || y.n-x.n || x.s-y.s);
+  store.set("records", list.slice(0,10));
+  return list.indexOf(r);           // 0 = new best game
+}
+function elapsed(){ return (G.ms||0) + (G.t0 ? Date.now()-G.t0 : 0); }
+function pauseClock(){ if(G && G.t0){ G.ms=elapsed(); G.t0=0; } }
+function runClock(){ if(G && !G.t0 && !G.over) G.t0=Date.now(); }
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+
 function markSeen(id){
   const h = QUESTIONS[id].h;
   if(!seenSet.has(h)){ seenSet.add(h); store.set("seen2", [...seenSet]); }
@@ -255,8 +280,8 @@ async function keepAwake(on){
 // In the background: save, and let the audio sleep (saves battery); wake it on return.
 document.addEventListener("visibilitychange", ()=>{
   const playing = !$("#game").classList.contains("hidden");
-  if(document.visibilityState==="hidden"){ if(playing && G && !G.locked) saveGame(); if(actx && actx.state==="running") actx.suspend().catch(()=>{}); }
-  else { if(playing){ keepAwake(true); if(actx && actx.state==="suspended") actx.resume().catch(()=>{}); } }
+  if(document.visibilityState==="hidden"){ if(playing && G && !G.locked) saveGame(); if(playing) pauseClock(); if(actx && actx.state==="running") actx.suspend().catch(()=>{}); }
+  else { if(playing){ runClock(); keepAwake(true); if(actx && actx.state==="suspended") actx.resume().catch(()=>{}); } }
 });
 addEventListener("pagehide", ()=>{ if(G && !G.locked && !$("#game").classList.contains("hidden")) saveGame(); });
 
@@ -272,7 +297,7 @@ function show(id){
 
 function renderHome(){
   document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
-  [["#swSound",sound],["#swMusic",musicOn],["#swHaptics",store.get("haptics",true)]].forEach(([s,on])=>{ const b=$(s); if(!b) return; b.classList.toggle("on", on); b.setAttribute("role","switch"); b.setAttribute("aria-checked", on); });
+  [["#swSound",sound],["#swMusic",musicOn],["#swHaptics",store.get("haptics",true)],["#swTimer",useTimer]].forEach(([s,on])=>{ const b=$(s); if(!b) return; b.classList.toggle("on", on); b.setAttribute("role","switch"); b.setAttribute("aria-checked", on); });
   document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===mode));
   const sv = savedGame(), rb=$("#btnResume");
   if(rb){ rb.classList.toggle("hidden", !sv); if(sv) rb.innerHTML=`Συνέχεια παιχνιδιού<small>Ερώτηση ${sv.lvl+1} για ${fmt(PRIZES[sv.lvl])}</small>`; }
@@ -294,7 +319,7 @@ function renderLadder(){
 // pending: the answer was right and the next question hasn't been picked yet.
 function saveGame(pending){
   if(!G || G.over) return;
-  store.set("save", {at:Date.now(), mode, lvl:G.lvl + (pending?1:0), lifelines:G.lifelines,
+  store.set("save", {at:Date.now(), mode, lvl:G.lvl + (pending?1:0), lifelines:G.lifelines, ms:elapsed(),
     used:[...G.used].map(i=>QUESTIONS[i].h),
     log:G.log.map(r=>({h:r.q.h, sel:r.sel, right:r.right, lvl:r.lvl})),
     q: pending||!G.q||G.swapMode||G.swapPending ? null : {h:G.q.h, order:G.opts.map(o=>o.t), removed:[...G.removed],
@@ -311,7 +336,8 @@ function resumeGame(){
   const byH = new Map(QUESTIONS.map(q=>[q.h,q]));
   mode = s.mode in MODES ? s.mode : mode;
   G = {lvl:s.lvl, used:new Set(s.used.map(h=>byH.get(h)).filter(Boolean).map(q=>q.id)), lifelines:s.lifelines,
-       log:s.log.map(r=>({...r, q:byH.get(r.h)})).filter(r=>r.q), q:null, opts:[], removed:new Set(), sel:-1, locked:false};
+       log:s.log.map(r=>({...r, q:byH.get(r.h)})).filter(r=>r.q), q:null, opts:[], removed:new Set(), sel:-1, locked:false,
+       ms:s.ms||0, t0:Date.now()};
   const keys={fifty:"ll5050",aud:"llAud",phone:"llPhone",swap:"llSwap"};
   Object.entries(keys).forEach(([k,id])=>$("#"+id).classList.toggle("used", !G.lifelines[k]));
   show("game");
@@ -327,7 +353,8 @@ function resumeGame(){
 
 function startGame(){
   clearSave();
-  G = {lvl:0, used:new Set(), lifelines:{fifty:1,aud:1,phone:1,swap:1}, log:[], q:null, opts:[], removed:new Set(), sel:-1, locked:false};
+  G = {lvl:0, used:new Set(), lifelines:{fifty:1,aud:1,phone:1,swap:1}, log:[], q:null, opts:[], removed:new Set(), sel:-1, locked:false,
+       ms:0, t0:Date.now()};
   ["ll5050","llAud","llPhone","llSwap"].forEach(id=>$("#"+id).classList.remove("used"));
   show("game"); nextQuestion();
 }
@@ -366,7 +393,7 @@ function showQuestion(swapping, forced){
 function announce(t){ const el=$("#sr"); if(!el) return; el.textContent=""; requestAnimationFrame(()=>{ el.textContent=t; }); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
-// timer (off for now)
+// optional timer, like the classic show: 30" for the first five questions, 60" up to 5.000 €, none after
 function startTimer(keep){
   clearInterval(timerId);
   const el=$("#timer");
@@ -375,7 +402,7 @@ function startTimer(keep){
   if(!keep || !G.timeLeft) G.timeLeft = total;
   G.timeTotal = total; el.classList.remove("hidden"); drawTimer();
   timerId = setInterval(()=>{
-    if(G.paused || G.locked) return;
+    if(G.paused || G.locked || document.hidden) return;      // the clock waits while the phone is locked
     G.timeLeft--; drawTimer(); if(G.timeLeft<=5 && G.timeLeft>0) sfx.tick(true);
     if(G.timeLeft<=0){ clearInterval(timerId); timeUp(); }
   },1000);
@@ -444,6 +471,7 @@ function reveal(sel){
   const right = sel===okIdx;
   markSeen(G.q.id);
   G.log.push({q:G.q, sel: sel>=0?G.opts[sel].t:null, right, lvl:G.lvl});
+  record(G.q, right);
   if(right && G.lvl<14) saveGame(true); else { G.over=true; clearSave(); }
   btns[okIdx].setAttribute("aria-label", btns[okIdx].getAttribute("aria-label")+" (σωστή)");
   announce(right ? "Σωστή απάντηση!" : `Λάθος. Η σωστή απάντηση ήταν η ${LET[okIdx]}: ${G.opts[okIdx].t}`);
@@ -525,6 +553,9 @@ function endGame(how){
   else { amt = G.lvl? PRIZES[G.lvl-1]:0; msg="Τελείωσαν οι διαθέσιμες ερωτήσεις αυτής της κατηγορίας!"; }
   const st = store.get("stats",{games:0,best:0,millions:0});
   st.games++; st.best=Math.max(st.best,amt); if(amt===PRIZES[14]) st.millions=(st.millions||0)+1; store.set("stats",st);
+  const secs = Math.round(elapsed()/1000), place = addRecord(amt); pauseClock();
+  if(place===0 && st.games>1 && amt>0) msg = "Νέο ρεκόρ! " + msg;
+  msg += ` Χρόνος: ${mmss(secs)}.`;
   $("#winAmt").textContent = fmt(amt);
   $("#endMsg").textContent = msg + " Παρακάτω όλες οι ερωτήσεις του παιχνιδιού με τις σωστές απαντήσεις.";
   $("#review").innerHTML = G.log.map(r=>`<div class="ritem"><div class="rl">Ερ. ${r.lvl+1} · ${CAT[r.q.c]} · ${fmt(PRIZES[r.lvl])}</div>
@@ -589,7 +620,7 @@ function phone(){
   modal(`<div class="tvhead">Τηλεφώνημα σε φίλο</div><p class="mnote">Ποιον θα πάρεις τηλέφωνο;</p>
     <div class="phone-friends">${FRIENDS.map((f,i)=>`<button data-f="${i}">${f.n}<small>${f.d}</small></button>`).join("")}</div>
     <button class="btn no" data-cancel>Άκυρο</button>`);
-  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{ closeModal(); if(!useLL("phone","llPhone")) return; G.paused=true;
+  document.querySelectorAll("#modalBox [data-f]").forEach(b=>b.onclick=async()=>{ closeModal(); if(!useLL("phone","llPhone")) return; G.paused=true;
     const q=G.q; await lifelineCard("llPhone","Τηλεφώνημα σε φίλο"); if(G.q===q && !G.locked) call(FRIENDS[+b.dataset.f]); });
   $("[data-cancel]").onclick=()=>{ closeModal(); };
 }
@@ -690,19 +721,55 @@ function closeModal(){ $("#modal").classList.add("hidden"); document.querySelect
 const canClose = () => !$("#modalBox [data-f]") && !$("#modalBox #audOk.hidden");
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#modal").classList.contains("hidden") && $("#modalBox [data-close]") && canClose()){ e.preventDefault(); closeModal(); } });
 
+// progress: per-topic results, mistakes to review, best games
+function showProgress(){
+  const ts = store.get("tstats", {}), recs = store.get("records", []), nm = store.get("mistakes", []).length;
+  const rows = TOPICS.map(t=>({t, r:(ts[t]||[0,0])[0], n:(ts[t]||[0,0])[1]})).filter(x=>x.n);
+  const rated = rows.filter(x=>x.n>=5).sort((a,b)=>a.r/a.n-b.r/b.n);
+  const weak = rated.length>1 ? rated[0].t : null, strong = rated.length>1 ? rated[rated.length-1].t : null;
+  rows.sort((a,b)=>a.r/a.n-b.r/b.n || b.n-a.n);
+  const pct = x => Math.round(100*x.r/x.n);
+  const topics = rows.length ? rows.map(x=>`<div class="trow ${x.t===weak?"weak":x.t===strong?"strong":""}">
+      <span class="tn">${x.t}${x.t===weak?'<span class="tag">θέλει δουλειά</span>':x.t===strong?'<span class="tag">δυνατό σου σημείο</span>':""}</span>
+      <span class="tv">${x.r}/${x.n} · ${pct(x)}%</span><span class="tbar"><i style="width:${pct(x)}%"></i></span></div>`).join("")
+    : `<p class="mnote">Παίξε μερικά παιχνίδια και εδώ θα δεις πού τα πας καλά και πού χάνεις.</p>`;
+  const when = d => new Date(d).toLocaleDateString("el-GR",{day:"numeric",month:"short"});
+  const records = recs.length ? `<table class="rec">${recs.map((r,i)=>`<tr><td>${i+1}</td><td class="amt">${fmt(r.a)}</td>
+      <td>${r.n} σωστές</td><td>${mmss(r.s)}${r.tm?" ⏱":""}</td><td class="sm">${when(r.d)}</td></tr>`).join("")}</table>`
+    : `<p class="mnote">Δεν υπάρχει ακόμα ολοκληρωμένο παιχνίδι.</p>`;
+  modal(`<div class="tvhead">Η πρόοδός μου</div><div class="prog">
+    <h3>Θέματα</h3>${topics}
+    <h3>Τα 10 καλύτερα παιχνίδια</h3>${records}
+    ${recs.some(r=>r.tm)?'<p class="mnote">⏱ = με χρονόμετρο</p>':""}</div>
+    <div class="tvrow"><button class="btn yes" id="pWrong" ${nm?"":"disabled"}>Επανάληψη λαθών (${num(nm)})</button><button class="btn no" data-close>Κλείσιμο</button></div>
+    ${rows.length||recs.length?'<button class="linkbtn" id="pReset">Μηδενισμός στατιστικών</button>':""}`);
+  const w=$("#pWrong"); if(w) w.onclick=()=>{ closeModal(); studyF="wrong";
+    document.querySelectorAll("#studyChips .chip").forEach(x=>x.classList.toggle("on",x.dataset.f==="wrong")); renderStudy(); show("study"); };
+  const r=$("#pReset"); if(r) r.onclick=()=>{
+    if(r.dataset.sure){ ["tstats","records","mistakes"].forEach(k=>{ try{ localStorage.removeItem("wwtbam_"+k); }catch(e){} }); closeModal(); showProgress(); }
+    else { r.dataset.sure=1; r.textContent="Σίγουρα; Πάτα ξανά για μηδενισμό"; } };
+}
+
 // study mode
 const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ς/g,"σ");
 let studyF="all", revealAll=false, studyT=null;
 function renderStudy(){
-  const lv = +$("#studyLevel").value, term = fold($("#studySearch").value.trim());
-  const list = QUESTIONS.filter(q=>(studyF==="all"||q.c===studyF) && (!lv||q.d===lv) &&
-    (!term || (q.f ||= fold(q.q+" "+q.a.join(" "))).includes(term))).slice().sort((a,b)=>a.d-b.d);
+  const lv = +$("#studyLevel").value, tp = $("#studyTopic").value, term = fold($("#studySearch").value.trim());
+  const wrong = studyF==="wrong";
+  const base = wrong ? mistakes() : QUESTIONS.filter(q=>studyF==="all"||q.c===studyF);
+  let list = base.filter(q=>(!lv||q.d===lv) && (tp===""||q.t===+tp) &&
+    (!term || (q.f ||= fold(q.q+" "+q.a.join(" "))).includes(term)));
+  if(!wrong) list = list.slice().sort((a,b)=>a.d-b.d);       // mistakes stay newest first
+  $("#chipWrong").textContent = `Τα λάθη μου (${num(store.get("mistakes",[]).length)})`;
   $("#studyCount").textContent = num(list.length) + (list.length===1?" ερώτηση":" ερωτήσεις");
   const dn = l => `Επίπεδο ${l} · ${fmt(PRIZES[l-1])}`;
-  $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}"><div class="rl">${CAT[q.c]} · ${dn(q.d)}</div>
+  if(wrong && !list.length){ $("#studyList").innerHTML = `<p class="mnote c">${store.get("mistakes",[]).length ? "Κανένα λάθος με αυτά τα φίλτρα." : "Δεν έχεις λάθη για επανάληψη. Όσες ερωτήσεις απαντάς λάθος στο παιχνίδι μπαίνουν εδώ."}</p>`; return; }
+  $("#studyList").innerHTML = list.map(q=>`<div class="ritem ${revealAll?"":"hideans"}" data-h="${q.h}"><div class="rl">${TOPICS[q.t]} · ${CAT[q.c]} · ${dn(q.d)}</div>
     <div class="rq">${esc(q.q)}</div><div class="rl" style="margin-top:4px">${shuffle(q.a.slice()).map(esc).join(" · ")}</div>
-    <div class="ra"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>${esc(q.a[0])}</div><div class="re">${esc(q.s||q.e||"")}</div><button class="show">Δείξε απάντηση</button></div>`).join("");
+    <div class="ra"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>${esc(q.a[0])}</div><div class="re">${esc(q.s||q.e||"")}</div><button class="show">Δείξε απάντηση</button>${wrong?`<button class="chip learned" title="Βγαίνει από τα λάθη μου">Το έμαθα</button>`:""}</div>`).join("");
   document.querySelectorAll("#studyList .show").forEach(b=>b.onclick=()=>b.parentElement.classList.remove("hideans"));
+  document.querySelectorAll("#studyList .learned").forEach(b=>b.onclick=()=>{
+    const h=b.parentElement.dataset.h; store.set("mistakes", store.get("mistakes",[]).filter(x=>x!==h)); renderStudy(); });
   $("#btnRevealAll").textContent = revealAll ? "Απόκρυψη απαντήσεων" : "Εμφάνιση απαντήσεων";
 }
 
@@ -935,6 +1002,8 @@ $("#swMusic").onclick=()=>{ musicOn=!musicOn; store.set("music",musicOn); render
 $("#btnStart").onclick=startGame;
 $("#btnResume").onclick=resumeGame;
 $("#swHaptics").onclick=()=>{ store.set("haptics", !store.get("haptics",true)); renderHome(); buzz(15); };
+$("#swTimer").onclick=()=>{ useTimer=!useTimer; store.set("timer", useTimer); renderHome(); };
+$("#btnProgress").onclick=showProgress;
 const applyFz=v=>document.documentElement.style.setProperty("--fz", v/100);
 $("#fz").value=store.get("fz",100); applyFz($("#fz").value);
 $("#fz").oninput=e=>{ store.set("fz",+e.target.value); applyFz(+e.target.value); };
@@ -944,6 +1013,8 @@ $("#btnStudy").onclick=()=>{ renderStudy(); show("study"); };
 $("#btnStudyBack").onclick=()=>{ renderHome(); show("home"); };
 $("#studyLevel").innerHTML = '<option value="0">Όλα τα επίπεδα</option>' + PRIZES.map((p,i)=>`<option value="${i+1}">Επίπεδο ${i+1} (${fmt(p)})</option>`).join("");
 $("#studyLevel").onchange=renderStudy;
+$("#studyTopic").innerHTML = '<option value="">Όλα τα θέματα</option>' + TOPICS.map((t,i)=>`<option value="${i}">${t}</option>`).join("");
+$("#studyTopic").onchange=renderStudy;
 let st_t; $("#studySearch").oninput=()=>{ clearTimeout(st_t); st_t=setTimeout(renderStudy,200); };
 $("#btnRevealAll").onclick=()=>{ revealAll=!revealAll; renderStudy(); };
 document.querySelectorAll("#studyChips .chip").forEach(c=>c.onclick=()=>{ studyF=c.dataset.f;

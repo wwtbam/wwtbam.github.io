@@ -82,7 +82,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .tools{display:flex;gap:8px;align-items:center}
 .icon-btn{padding:8px 12px;border-radius:999px;border:1px solid var(--edge);font-size:13px;background:rgba(40,22,120,.5)}
 .icon-btn.walk{border-color:var(--gold);color:var(--gold2)}
-.icon-btn:disabled{opacity:.4;cursor:default}
+.icon-btn:disabled,.btn:disabled{opacity:.4;cursor:default}
 .ladder-toggle{display:none}
 
 .stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-top:12px}
@@ -513,6 +513,24 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
 .btnrow .big,.btnrow .ghost{padding:12px 26px}
 .confirm .nw{white-space:nowrap}
 .btnrow .ghost{font-size:17px;font-weight:600}
+.row small.hint{display:block;font-size:12px;color:var(--muted);font-weight:400}
+/* progress window */
+.prog{text-align:left;margin:6px 0 2px}
+.prog h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:600}
+.trow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin:7px 0;font-size:14px}
+.trow .tn{font-weight:600}.trow .tv{color:var(--muted);font-variant-numeric:tabular-nums}
+.trow .tbar{grid-column:1/-1;height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.trow .tbar i{display:block;height:100%;border-radius:inherit;background:var(--gold)}
+.trow.weak .tbar i{background:var(--bad2)}.trow.strong .tbar i{background:var(--ok2)}
+.trow .tag{font-size:11px;font-weight:600;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid currentColor}
+.trow.weak .tag{color:var(--bad2)}.trow.strong .tag{color:var(--ok2)}
+.rec{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.rec td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.rec td:first-child{color:var(--muted);width:1.6em}.rec td.amt{color:var(--gold2);font-weight:700}
+.rec td.sm{color:var(--muted);font-size:12px;text-align:right}
+.mnote.c{text-align:center}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;margin-top:10px;cursor:pointer}
+.ritem .learned{margin-top:8px}
 .chip{white-space:nowrap;background:rgba(40,22,120,.4)}
 .chip.search{flex:1;min-width:160px;font-size:16px;color:inherit;padding:8px 14px}
 @media (max-width:600px){.studybar .tools2{width:100%}.studybar .tools2 select{flex:1 1 100%}.studybar .tools2 button{flex:1}}
@@ -546,9 +564,11 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
     <div class="row"><span>Μπάσα</span><input type="range" id="bass" min="0" max="100" step="5" aria-label="Μπάσα"></div>
     <div class="row"><span>Μέγεθος γραμμάτων</span><input type="range" id="fz" min="85" max="135" step="5" aria-label="Μέγεθος γραμμάτων"></div>
     <div class="row"><span>Δόνηση</span><button class="switch on" id="swHaptics" aria-label="Δόνηση"></button></div>
+    <div class="row"><span>Χρονόμετρο<small class="hint">30″ ως τα 500 €, 60″ ως τα 5.000 €</small></span><button class="switch" id="swTimer" aria-label="Χρονόμετρο"></button></div>
     <button class="big resume hidden" id="btnResume"></button>
     <button class="big" id="btnStart">Ξεκίνα το παιχνίδι</button>
     <button class="ghost" id="btnStudy">Μελέτη όλων των ερωτήσεων</button>
+    <button class="ghost" id="btnProgress">Η πρόοδός μου: θέματα, λάθη, ρεκόρ</button>
     <div class="castrow hidden" id="castRow"><google-cast-launcher></google-cast-launcher><span>Μετάδοση στην τηλεόραση</span></div>
     <button class="ghost" id="btnTV"><svg class="ic" viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18z"/></svg>Παίξε στην τηλεόραση</button>
     <div class="stats" id="stats"></div>
@@ -625,9 +645,11 @@ button,.ans,.ll,input[type=range]{touch-action:manipulation;-webkit-tap-highligh
       <button class="chip" data-f="recent">2025–26</button>
       <button class="chip" data-f="past">2015–24</button>
       <button class="chip" data-f="weird">Ιδιαίτερες</button>
+      <button class="chip" data-f="wrong" id="chipWrong">Τα λάθη μου</button>
     </div>
     <div class="chips tools2">
       <select class="chip" id="studyLevel" aria-label="Επίπεδο"></select>
+      <select class="chip" id="studyTopic" aria-label="Θέμα"></select>
       <button class="chip" id="btnRevealAll">Εμφάνιση απαντήσεων</button>
       <button class="chip" id="btnStudyBack"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Αρχική</button>
     </div>

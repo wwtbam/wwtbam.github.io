@@ -9,7 +9,15 @@ Play: https://wwtbam.github.io
 - About 5.000 questions, levels 1–15: news (2015–2026) and general knowledge
 - A question is never repeated on the same device
 - A game survives a reload or a locked phone. An answer that was already locked stays locked, so reloading is no way out of a wrong answer
-- Study mode with every question, search and filters
+- Study mode with every question, search and filters (category, level, topic)
+- «Η πρόοδός μου»: right answers per topic, with the weakest and strongest topic marked
+  once there are at least five answers in each, and the ten best games (amount, right
+  answers, time). Everything stays in the browser (`localStorage`) and can be reset there
+- Every wrong answer goes to «Τα λάθη μου» in study mode, newest first. A right answer
+  in a later game, or «Το έμαθα», takes it off the list
+- Optional timer, like the show: 30 seconds per question up to 500 €, 60 up to 5.000 €,
+  no limit after that. It stops while the audience votes, during the phone call and while the phone is locked.
+  The game time is kept either way and shown at the end
 - Installable on the phone (Add to Home Screen), works offline, keeps the screen on while playing
 - Chromecast: with a Cast receiver App ID set in `CAST_APP_ID` (app.js), a cast button appears on the home screen. The TV loads `?cast=1` as a custom Cast receiver and runs the game; the phone becomes the remote. Register the receiver (URL `https://wwtbam.github.io/?cast=1`) in the Google Cast SDK Developer Console.
 - TV mode for parties: open https://wwtbam.github.io/?host=1 on the TV browser (e.g. Samsung Tizen), scan the QR code with a phone and use the phone as the remote. The two devices talk directly over WebRTC (PeerJS); no server of our own
@@ -30,6 +38,10 @@ python3 src/build.py
 ```
 
 checks the files (field count, duplicate answers, duplicate questions) and writes `questions.js`.
+Each question also gets a topic (history, geography, sport, language and so on) for the
+stats and the study filter. News questions are always «Επικαιρότητα». A file can set
+the topic for the lines below it with `#@topic Γεωγραφία`; everything else is sorted by
+keywords in `src/topics.py`, and what matches nothing is «Γενικές γνώσεις».
 It also warns when the right answer stands out (brackets only on it, or much longer
 than the others).
 
@@ -37,6 +49,7 @@ Most general-knowledge questions (`src/30_bank.txt`) come from fact tables in
 `src/data/`: countries, elements, islands, books and films, people, winners by year,
 and lists of questions whose wrong answers are drawn from a pool of the same kind.
 After changing a table run `python3 src/gen_bank.py`, then `build.py`. The generator
+marks each section with its topic and
 drops any question where the right answer is much longer than the others or where
 the question already contains the answer. Wrong answers are written the same way as
 the right one (no lone Latin-script name among Greek ones) and come from the same

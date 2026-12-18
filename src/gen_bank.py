@@ -85,17 +85,19 @@ def pick(q, right, pool, k=3, prefer=None):
     return out if len(out) == k else None
 
 
-Q = []          # (level, cat, question, right, [wrong], explanation)
+Q = []          # (level, cat, question, right, [wrong], explanation, topic)
+TOPIC = None    # topic of the section being generated (see topics.py); None = by keywords
 
 
-def add(lvl, q, right, wrong, expl="", cat="w"):
+def add(lvl, q, right, wrong, expl="", cat="w", topic=None):
     if not wrong or len(wrong) != 3:
         return
     lvl = max(1, min(15, int(round(lvl))))
-    Q.append((lvl, cat, q, right, wrong, expl))
+    Q.append((lvl, cat, q, right, wrong, expl, topic or TOPIC))
 
 
 # ---------------------------------------------------------------- countries
+TOPIC = 'Γεωγραφία'
 C = rows("countries.txt", 6)
 caps_by_cont, countries_by_cont = defaultdict(list), defaultdict(list)
 for t, nom, gen, cap, cont, cur in C:
@@ -121,6 +123,7 @@ for t, nom, gen, cap, cont, cur in C:
         add([0, 0, 2, 3, 5, 7][int(t)], q, cont, pick(q, cont, ["Ευρώπη", "Ασία", "Αφρική", "Αμερική", "Ωκεανία"]), f"{nom[0].upper() + nom[1:]}: {cont}.")
 
 # ---------------------------------------------------------------- elements
+TOPIC = 'Επιστήμη και φύση'
 E = rows("elements.txt", 5)
 names = [e[2] for e in E]
 symbols = [e[1] for e in E]
@@ -142,6 +145,7 @@ for t, sym, name, gen, z in E:
         add(12 + min(t, 3), q, name, pick(q, name, nb or names), f"{name}: {z} πρωτόνια.")
 
 # ---------------------------------------------------------------- islands
+TOPIC = 'Γεωγραφία'
 I = rows("islands.txt", 3)
 groups = sorted({g for _, _, g in I})
 for t, isl, grp in I:
@@ -149,6 +153,7 @@ for t, isl, grp in I:
     add([0, 2, 4, 7, 10, 13][int(t)], q, grp, pick(q, grp, groups), f"{isl[0].upper()+isl[1:]}: {grp}.")
 
 # ---------------------------------------------------------------- prefectures
+TOPIC = 'Γεωγραφία'
 P = rows("prefectures.txt", 3)
 pcaps = [p[2] for p in P]
 pnames = [p[1] for p in P]
@@ -160,6 +165,7 @@ for t, pgen, cap in P:
     add([0, 4, 6, 9, 12, 14][t], q, pgen, pick(q, pgen, pnames), f"Νομός {pgen}.")
 
 # ---------------------------------------------------------------- works
+TOPIC = 'Γράμματα και τέχνες'
 W = rows("works.txt", 5)
 ASK = {
     "lit": "Ποιος έγραψε το «{w}»;",
@@ -197,6 +203,7 @@ for t, kind, w, c, g in W:
         add([0, 4, 6, 9, 12, 14][t], q, f"«{w}»", pick(q, f"«{w}»", [f"«{o}»" for o in others]), f"«{w}»: {c}.")
 
 # ---------------------------------------------------------------- years
+TOPIC = 'Αθλητισμός'
 Y = rows("years.txt", 3)
 YK = {  # kind: (question, reverse question or None, base level)
     "wc": ("Ποια χώρα κέρδισε το Μουντιάλ του {y};", None, 6),
@@ -229,6 +236,7 @@ for k, lst in by_kind.items():
     for ans in count:
         ys = sorted(yy for yy, aa in lst if aa == ans)
         keep |= {(ys[0], ans), (ys[len(ys) // 2], ans), (ys[-1], ans)}
+    topic = "Γράμματα και τέχνες" if k in ("esc", "osc") else "Αθλητισμός"
     for y, a in lst:
         if (y, a) not in keep:
             continue
@@ -237,13 +245,14 @@ for k, lst in by_kind.items():
         lvl = base + (0 if age < 12 else 2 if age < 30 else 4 if age < 60 else 6)
         q = qt.format(y=y)
         near = sorted(answers, key=lambda x: min(abs(yy - y) for yy, aa in lst if aa == x))
-        add(lvl, q, a, pick(q, a, answers, prefer=[n for n in near[:8] if n != a]), f"{y}: {a}.", cat)
+        add(lvl, q, a, pick(q, a, answers, prefer=[n for n in near[:8] if n != a]), f"{y}: {a}.", cat, topic)
         if rt and count[a] == 1:
             q = rt.format(a=a)
             ys = [str(yy) for yy, _ in lst if yy != y and abs(yy - y) <= 20]
-            add(lvl + 1, q, str(y), pick(q, str(y), ys), f"{a}, {y}.", cat)
+            add(lvl + 1, q, str(y), pick(q, str(y), ys), f"{a}, {y}.", cat, topic)
 
 # ---------------------------------------------------------------- people
+TOPIC = None
 PE = rows("people.txt", 5)
 prof_pool = defaultdict(list)
 country_pool = sorted({p[3] for p in PE if p[3] != "-"})
@@ -264,9 +273,12 @@ def group(w):
         if any(k in w for k in g):
             return i
     return -1
+PEOPLE_TOPIC = ["Γράμματα και τέχνες", "Γράμματα και τέχνες", "Επιστήμη και φύση", "Γράμματα και τέχνες",
+                "Ιστορία", "Ιστορία", "Καθημερινή ζωή"]
 for t, n, g, c, what in PE:
     t = int(t)
     art = "ο" if g == "m" else "η"
+    TOPIC = PEOPLE_TOPIC[group(what)] if group(what) >= 0 else None
     q = f"Τι ήταν {art} {n};"
     others = sorted({w for w in prof_pool[g] if not (stems(w) & stems(what)) and w not in BROAD and " και " not in w
                      and (group(w) != group(what) or group(w) == -1) and w != "-"})
@@ -278,6 +290,7 @@ for t, n, g, c, what in PE:
         add([0, 4, 6, 9, 12, 14][t], q, c, pick(q, c, country_pool), f"{n}: {c}.")
 
 # ---------------------------------------------------------------- monuments
+TOPIC = 'Γεωγραφία'
 M = rows("monuments.txt", 4)
 mcities = sorted({m[2] for m in M})
 # Wrong cities come from the same part of the world: a Greek monument gets
@@ -296,6 +309,7 @@ for t, mon, city, incity in M:
     add([0, 3, 5, 8, 11, 14][t], q, right, pick(q, right, [o[0].upper() + o[1:] for o in others]), f"{right}: {city}.")
 
 # ---------------------------------------------------------------- regions and their capitals
+TOPIC = 'Γεωγραφία'
 # states.txt is in blocks by country; wrong answers are other cities of the
 # same country, so "Βαρκελώνη" has to beat Μαδρίτη and Βαλένθια, not Βανκούβερ.
 ST = rows("states.txt", 2)
@@ -328,10 +342,14 @@ for reg, cap in ST:
     add(lvl, q, cap, pick(q, cap, caps_in[c] + EXTRA[c]), f"{cap}.")
 
 # ---------------------------------------------------------------- free lines with pools
+TOPIC = None
 pools = {}
+POOL_TOPIC = {"myth": "Μυθολογία", "history": "Ιστορία", "geo": "Γεωγραφία", "science": "Επιστήμη και φύση",
+              "language": "Γλώσσα", "culture": "Γράμματα και τέχνες", "sports": "Αθλητισμός"}
 for fn in sorted(os.listdir(DATA)):
     if not fn.startswith("pools"):
         continue
+    TOPIC = POOL_TOPIC.get(fn[:-4].split("_", 2)[-1])
     for i, line in enumerate(open(os.path.join(DATA, fn), encoding="utf-8"), 1):
         line = line.strip()
         if not line or line.startswith("#"):
@@ -376,7 +394,8 @@ for fn in os.listdir(SRC):
             if len(f) == 8:
                 existing.add(norm(f[2]))
 out, seen = [], set()
-for lvl, cat, q, a, w, e in Q:
+last = None
+for lvl, cat, q, a, w, e, topic in Q:
     k = norm(q)
     if k in existing or k in seen:
         continue
@@ -388,11 +407,15 @@ for lvl, cat, q, a, w, e in Q:
     if lvl >= 3 and stems(a) & qs and not any(stems(x) & qs for x in w):
         continue        # the question gives the answer away
     seen.add(k)
+    if topic != last:       # read by build.py, see topics.py
+        out.append(f"#@topic {topic or ''}")
+        last = topic
     out.append(f"{lvl}|{cat}|{q}|{a}|{w[0]}|{w[1]}|{w[2]}|{e}")
 with open(OUT, "w", encoding="utf-8") as fh:
     fh.write("# Generated by gen_bank.py from src/data/. Do not edit by hand.\n")
     fh.write("\n".join(out) + "\n")
 lv = defaultdict(int)
 for l in out:
-    lv[int(l.split("|")[0])] += 1
-print(len(out), "questions", dict(sorted(lv.items())))
+    if not l.startswith("#"):
+        lv[int(l.split("|")[0])] += 1
+print(sum(lv.values()), "questions", dict(sorted(lv.items())))
